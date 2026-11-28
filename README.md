@@ -1,2 +1,70 @@
-# CodeAlpha_ObjectDetectionAndTracking
-VisionTrack AI — Real-Time Intelligent Object Detection and Tracking Studio
+# VisionTrack AI
+
+**CodeAlpha AI Internship — Task 4: Object Detection and Tracking**
+
+Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
+
+> **Status: Phase 1 foundation complete in source.** Actual YOLO inference, webcam access, bounding boxes and multi-object tracking are planned for Phases 2–4. Placeholder screens are labeled; no detection is claimed to work yet.
+
+## Run locally (MacBook, without Docker)
+
+Requires Python 3.11/3.12, Node.js 22+, and Git.
+
+```bash
+mkdir -p ~/Documents/CodeAlphaInternship/Task4
+cd ~/Documents/CodeAlphaInternship/Task4
+git clone https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking.git
+cd CodeAlpha_ObjectDetectionAndTracking/backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+cp .env.example .env
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8004 --reload
+```
+
+In a second terminal:
+
+```bash
+cd ~/Documents/CodeAlphaInternship/Task4/CodeAlpha_ObjectDetectionAndTracking/frontend
+npm install
+npm run dev
+```
+
+- Dashboard: http://127.0.0.1:5174
+- API documentation: http://127.0.0.1:8004/docs
+- API health: http://127.0.0.1:8004/api/health
+
+## Tests
+
+```bash
+cd backend
+source .venv/bin/activate
+python -m pytest -q
+ruff check app tests
+cd ../frontend
+npm run build
+```
+
+## Architecture
+
+```text
+React + TypeScript UI (:5174) ── /api proxy ── FastAPI (:8004)
+                                                ├─ /api/health
+                                                ├─ /api/dashboard
+                                                ├─ /api/system
+                                                └─ /api/models
+```
+
+## Nine-phase roadmap
+
+1. Foundation — API, React dashboard, live hardware metrics, tests, CI
+2. YOLO model setup and image inference
+3. Webcam and uploaded video real-time pipeline
+4. ByteTrack / Deep SORT, persistent IDs and trajectories
+5. Zones, counting and line-crossing
+6. Frontend integration, camera controls and user flows
+7. Analytics, session history and exports
+8. Robustness, performance and end-to-end tests
+9. Final documentation, screenshots and demo video
+
+The application binds only to localhost by default. Do not commit credentials, private video files, model weights or generated recordings. Review upstream licensing before redistributing Ultralytics models.
