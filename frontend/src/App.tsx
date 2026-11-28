@@ -1,3 +1,4 @@
+import DetectionLab from './DetectionLab'
 import { useEffect, useState } from 'react'
 import { Activity, BarChart3, Camera, CircleDot, Cpu, Database, Film, LayoutDashboard, Menu, Radar, ScanEye, Settings2, SlidersHorizontal, Video, HardDrive } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -11,7 +12,7 @@ const sections: { title: string; icon: LucideIcon; description: string }[] = [
   { title: 'Tracking Lab', icon: Radar, description: 'Persistent tracking IDs and trajectories in Phase 4' },
   { title: 'Zone Intelligence', icon: CircleDot, description: 'Region-of-interest analytics in Phase 5' },
   { title: 'Analytics', icon: BarChart3, description: 'Object statistics and trends in Phase 7' },
-  { title: 'Model Playground', icon: SlidersHorizontal, description: 'YOLO detection and model selection in Phase 2' },
+  { title: 'Model Playground', icon: SlidersHorizontal, description: 'YOLO image detection and confidence controls' },
   { title: 'System Monitor', icon: Activity, description: 'Live host monitoring available in Phase 1' },
   { title: 'Detection History', icon: Database, description: 'Session reports and saved events in Phase 7' },
   { title: 'Settings', icon: Settings2, description: 'Vision processing settings in Phase 6' },
@@ -57,17 +58,17 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><button title="Toggle navigation" aria-label="Toggle navigation" onClick={() => setCompact(!compact)}><Menu size={20}/></button><span>Workspace</span><span>/</span><b>{selected}</b></div><span role="status" className={`connect ${online ? 'online' : 'offline'}`}><span className="dot"/>{online ? 'Backend connected' : 'Backend offline'}</span></header>
       <main className="content">
-        <div className="eyebrow">VISION INTELLIGENCE PLATFORM <span>PHASE 01 / 09</span></div>
+        <div className="eyebrow">VISION INTELLIGENCE PLATFORM <span>PHASE 02 / 09</span></div>
         <h1>{selected}</h1><p className="subtitle">{page.description}</p>
         {selected === 'Overview' ? <>
           <div className="cards">{cards.map(({label, value, icon: Icon}) => <div key={label} className="card"><div className="card-caption">{label}<Icon size={20}/></div><strong>{value ?? '—'}</strong><small>Live workspace metric</small></div>)}</div>
           <div className="panels">
-            <section className="panel"><div className="panel-head"><div><small>LIVE PIPELINE</small><h2>Detection engine</h2></div><span className="tag">STANDBY</span></div><div className="viewport"><div className="corners"><ScanEye size={62}/></div><h3>Awaiting video input</h3><p>YOLO inference and camera streams will be enabled in Phases 2–3.</p><small>NO ACTIVE VIDEO SOURCE</small></div></section>
+            <section className="panel"><div className="panel-head"><div><small>LIVE PIPELINE</small><h2>Detection engine</h2></div><span className="tag">STANDBY</span></div><div className="viewport"><div className="corners"><ScanEye size={62}/></div><h3>Awaiting video input</h3><p>Image inference is available in Model Playground. Camera streams arrive in Phase 3.</p><small>NO ACTIVE VIDEO SOURCE</small></div></section>
             <section className="panel"><div className="panel-head"><div><small>LOCAL HARDWARE</small><h2>System intelligence</h2></div><Cpu className="gold" size={20}/></div><div className="device"><Cpu size={24}/><div><small>Compute accelerator</small><b>{hardware?.acceleration ?? 'Unavailable'}</b></div></div>
             {([{label:'CPU utilization',value:hardware?.cpu_percent},{label:'Memory utilization',value:hardware?.memory_percent}] as const).map(({label,value}) => <div className="usage" key={label}><div><span>{label}</span><b>{value === undefined ? '—' : `${value.toFixed(1)}%`}</b></div><div className="track"><span style={{width:`${value ?? 0}%`}}/></div></div>)}
             <p className="hardware"><HardDrive size={16}/>{hardware ? `${hardware.memory_total_gb} GB RAM` : 'Memory unavailable'}</p><p className="hardware"><Cpu size={16}/>{hardware ? `${hardware.platform} · ${hardware.architecture}` : 'Hardware unavailable'}</p></section>
           </div>
-        </> : selected === 'System Monitor' ? <div className="panel placeholder"><Cpu size={48} className="gold"/><h2>Live system snapshot</h2><p>CPU {hardware?.cpu_percent ?? '—'}% · Memory {hardware?.memory_percent ?? '—'}%</p><p>{hardware?.platform ?? 'Backend offline'} · {hardware?.architecture ?? 'No hardware data'}</p></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
+        </> : selected === 'Model Playground' ? <DetectionLab/> : selected === 'System Monitor' ? <div className="panel placeholder"><Cpu size={48} className="gold"/><h2>Live system snapshot</h2><p>CPU {hardware?.cpu_percent ?? '—'}% · Memory {hardware?.memory_percent ?? '—'}%</p><p>{hardware?.platform ?? 'Backend offline'} · {hardware?.architecture ?? 'No hardware data'}</p></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
         <footer>VISIONTRACK AI · CODEALPHA INTERNSHIP · TASK 04</footer>
       </main>
     </div>

@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 1 foundation complete in source.** Actual YOLO inference, webcam access, bounding boxes and multi-object tracking are planned for Phases 2–4. Placeholder screens are labeled; no detection is claimed to work yet.
+> **Status: Phase 2 image inference implemented.** Webcam and tracking are upcoming. Real model inference requires the vision dependencies and first-run weight download.
 
 ## Run locally (MacBook, without Docker)
 
@@ -17,7 +17,7 @@ git clone https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracki
 cd CodeAlpha_ObjectDetectionAndTracking/backend
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements-vision.txt
 cp .env.example .env
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8004 --reload
 ```
@@ -68,3 +68,7 @@ React + TypeScript UI (:5174) ── /api proxy ── FastAPI (:8004)
 9. Final documentation, screenshots and demo video
 
 The application binds only to localhost by default. Do not commit credentials, private video files, model weights or generated recordings. Review upstream licensing before redistributing Ultralytics models.
+
+## Phase 2: Image detection
+
+Open Model Playground, choose a JPEG/PNG/WebP image (up to 10 MB and 20 MP), adjust confidence and click Detect objects. Results include annotated image, classes, confidence, bounding boxes and inference latency. The first request downloads YOLO11 Nano weights. CPU, MPS and CUDA are selected automatically. CI tests validate the API contract without downloading model weights; actual inference needs a local smoke test. Counters reset on server restart.
