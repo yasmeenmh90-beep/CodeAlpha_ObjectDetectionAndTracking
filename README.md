@@ -1,14 +1,62 @@
-# VisionTrack AI
+<div align="center">
 
-**CodeAlpha AI Internship — Task 4: Object Detection and Tracking**
+# VISIONTRACK AI
 
-Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
+**Local-first computer vision workstation**
 
-> **Status: Phases 1–7 implemented in source; runtime testing remains pending.**
+CodeAlpha AI Internship · Task 04 · Object Detection & Tracking
 
-## Run locally (MacBook, without Docker)
+![Python](https://img.shields.io/badge/Python-3.12-D4AF67?style=flat-square&logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-171717?style=flat-square&logo=fastapi)
+![React](https://img.shields.io/badge/React-19-D4AF67?style=flat-square&logo=react)
+![YOLO](https://img.shields.io/badge/YOLO11-Vision-171717?style=flat-square)
+![SQLite](https://img.shields.io/badge/SQLite-Analytics-D4AF67?style=flat-square&logo=sqlite)
+[![CI](https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking/actions/workflows/ci.yml/badge.svg)](https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking/actions/workflows/ci.yml)
 
-Requires Python 3.11/3.12, Node.js 22+, and Git.
+</div>
+
+## Overview
+
+VisionTrack AI combines pretrained YOLO11 object detection, browser webcam and local video input, ByteTrack and Deep SORT tracking, region-of-interest analytics and persistent inference history in a dark-and-gold React workstation.
+
+All nine planned source/documentation phases are published. Automated checks passed at the Phase 8 commit. Live model, webcam and browser acceptance testing remains required before submission.
+
+## Workspace
+
+| Module | Function |
+| --- | --- |
+| Overview | Launch shortcuts and live host metrics |
+| Live Studio | Sampled webcam detection |
+| Video Intelligence | Sampled local video detection |
+| Tracking Lab | Session-scoped IDs and trajectories |
+| Zone Intelligence | Rectangular ROI, directional line counts and heatmap |
+| Analytics | Class distribution, frame counts and inference latency |
+| Model Playground | Image upload, confidence, boxes and annotated image export |
+| System Monitor | CPU, RAM and host information |
+| Detection History | SQLite events, CSV export and deletion |
+| Settings | Local motion, density and confidence preferences |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Webcam / video / image] --> B[React TypeScript UI]
+  B --> C[Vite local API proxy]
+  C --> D[FastAPI]
+  D --> E[YOLO11 + OpenCV]
+  E --> F[ByteTrack / Deep SORT]
+  E --> G[Annotated image and detections]
+  F --> G
+  G --> B
+  B --> H[ROI and heatmap counters]
+  D --> I[(SQLite inference history)]
+  I --> D
+  D --> J[Host metrics]
+```
+
+## Quick start — macOS, no Docker
+
+Requirements: Git, Python 3.12 recommended, Node.js 22. Internet access is needed for dependency installation and first model download.
 
 ```bash
 mkdir -p ~/Documents/CodeAlphaInternship/Task4
@@ -22,7 +70,9 @@ cp .env.example .env
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8004 --reload
 ```
 
-In a second terminal:
+If already cloned, use `git pull origin main` instead of cloning again.
+
+Second terminal:
 
 ```bash
 cd ~/Documents/CodeAlphaInternship/Task4/CodeAlpha_ObjectDetectionAndTracking/frontend
@@ -30,69 +80,50 @@ npm install
 npm run dev
 ```
 
-- Dashboard: http://127.0.0.1:5174
-- API documentation: http://127.0.0.1:8004/docs
-- API health: http://127.0.0.1:8004/api/health
+- [Workspace](http://127.0.0.1:5174)
+- [OpenAPI documentation](http://127.0.0.1:8004/docs)
+- [Health endpoint](http://127.0.0.1:8004/api/health)
 
-## Tests
+## Usage
+
+1. Model Playground: choose JPEG, PNG or WebP (10 MB / 20 MP maximum), adjust confidence and detect.
+2. Live Studio: enable webcam, grant permission, start and stop detection; release camera when finished.
+3. Video Intelligence: select a browser-supported video and start processing.
+4. Tracking Lab: select ByteTrack or Deep SORT, then start a webcam or video session.
+5. Zone Intelligence: configure ROI and horizontal counting line before starting; inspect counters and heatmap.
+6. Analytics and Detection History: inspect recorded observations and export recent CSV rows.
+
+## Testing
+
+Backend (from backend directory with virtual environment active):
 
 ```bash
-cd backend
-source .venv/bin/activate
-python -m pytest -q
-ruff check app tests
-cd ../frontend
+python -m pytest -v
+python -m ruff check app tests
+```
+
+Frontend (from frontend directory):
+
+```bash
+npm test
+npm run check
 npm run build
+npm audit
 ```
 
-## Architecture
+See [acceptance checklist](docs/ACCEPTANCE.md) for actual model and browser verification. CI uses lightweight tests without downloading vision models.
 
-```text
-React + TypeScript UI (:5174) ── /api proxy ── FastAPI (:8004)
-                                                ├─ /api/health
-                                                ├─ /api/dashboard
-                                                ├─ /api/system
-                                                └─ /api/models
-```
+## Documentation
 
-## Nine-phase roadmap
+- [API reference](docs/API.md)
+- [Demo video script](docs/DEMO.md)
+- [Screenshot capture guide](docs/SCREENSHOTS.md)
+- [Acceptance and submission checklist](docs/ACCEPTANCE.md)
 
-1. Foundation — API, React dashboard, live hardware metrics, tests, CI
-2. YOLO model setup and image inference
-3. Webcam and uploaded video real-time pipeline
-4. ByteTrack / Deep SORT, persistent IDs and trajectories
-5. Zones, counting and line-crossing
-6. Frontend integration, camera controls and user flows
-7. Analytics, session history and exports
-8. Robustness, performance and end-to-end tests
-9. Final documentation, screenshots and demo video
+## Privacy and limitations
 
-The application binds only to localhost by default. Do not commit credentials, private video files, model weights or generated recordings. Review upstream licensing before redistributing Ultralytics models.
+Local loopback use only; no authentication or public deployment hardening. No raw images, video recordings or tracking identities are stored in SQLite. The latest 10,000 inference events are retained; history exports the latest 100. Counts represent observations rather than unique people. ROI counters are browser-local. Tracking IDs may change after occlusion or restart. Video processing samples frames, not every source frame. Actual throughput depends on hardware and model. No annotated video export. Review upstream Ultralytics and other dependency licenses before redistribution.
 
-## Phase 2: Image detection
+## Acknowledgments
 
-Open Model Playground, choose a JPEG/PNG/WebP image (up to 10 MB and 20 MP), adjust confidence and click Detect objects. Results include annotated image, classes, confidence, bounding boxes and inference latency. The first request downloads YOLO11 Nano weights. CPU, MPS and CUDA are selected automatically. CI tests validate the API contract without downloading model weights; actual inference needs a local smoke test. Counters reset on server restart.
-
-## Phase 3: Live video
-
-Open Live Studio, enable the camera and grant browser permission, then start detection. For Video Intelligence choose a browser-supported local video and start detection. Frames are captured in the browser and sent sequentially to the local YOLO API. Output is sampled, not frame-complete; processing FPS measures request throughput, not source FPS. Stop pauses processing; Release camera turns off the camera. No video recordings are stored. Tracking IDs and annotated video export are not yet implemented.
-
-## Phase 4: Tracking Lab
-
-Install requirements-vision.txt again. Open Tracking Lab, choose webcam or local video, select ByteTrack or Deep SORT and start detection. IDs and short trajectories are scoped to each session; IDs can change after occlusion or restart. Sessions expire after 10 minutes of inactivity. Tracking runs on sampled frames, not every source frame. Deep SORT uses CPU embeddings. Actual tracker integration requires local testing; CI tests session lifecycle without downloading models.
-
-## Phase 5: Zone Intelligence
-
-Select webcam or video, choose a tracker, adjust the rectangular ROI and horizontal line, then start detection. Counts use consecutive observed track centers: entry/exit requires a visible transition across the ROI boundary; line counts are directional and use a 1.5% deadband. Missing tracks are not treated as exits. The 12×12 heatmap accumulates sampled observations. Counts reset on start, remain in browser memory and are not unique-person counts. No persistent analytics yet.
-
-## Phase 7 analytics
-
-SQLite stores the latest 10,000 inference events locally in backend/analytics.db, including timestamp, mode, class counts and latency. Analytics refreshes every five seconds. Detection History shows the latest 100 events and exports those rows as CSV. Clear history deletes stored events. No images or tracking identities are stored. Counts are frame observations, not unique objects or session totals. Zone statistics remain browser-local.
-
-## Phase 6 workspace
-
-Overview launch shortcuts, fullscreen video panels, and local motion, density and default confidence preferences. Confidence applies when opening a new studio. OS reduced motion is respected.
-
-## Phase 8 regression checks
-
-Run `python -m pytest -q` and `ruff check app tests` from backend. Run `npm test` (Node 22) and `npm run build` from frontend. Tests cover ROI transitions, crossing deadband, duplicate IDs, session limits and expiry, and nonfatal analytics storage errors. Live model and browser smoke tests remain manual. Stopping a studio aborts the browser request; already-running server inference may finish. The application is intended for loopback use, not public deployment.
+Developed for CodeAlpha's AI internship, Task 4. Uses OpenCV, Ultralytics YOLO, ByteTrack, Deep SORT, FastAPI, React and SQLite.
