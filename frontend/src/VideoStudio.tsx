@@ -1,6 +1,12 @@
+import ZonePanel from './ZonePanel'
+import {ZoneCounter} from './zoneAnalytics'
+import type {Zone,Stats,Track} from './zoneAnalytics'
 import { useEffect, useRef, useState } from 'react'
-type Result = {objects?:{id:string;label:string}[];annotated_image:string; count:number; latency_ms:number}
-export default function VideoStudio({camera,tracking=false}:{camera:boolean;tracking?:boolean}) {
+type Result = {objects?:Track[];annotated_image:string; count:number; latency_ms:number}
+export default function VideoStudio({camera,tracking=false,zones=false}:{camera:boolean;tracking?:boolean;zones?:boolean}) {
+ const [zone,setZone]=useState<Zone>({left:.2,top:.2,right:.8,bottom:.8,line:.5})
+ const [stats,setStats]=useState<Stats|null>(null)
+ const counter=useRef(new ZoneCounter())
  const video=useRef<HTMLVideoElement>(null)
  const stream=useRef<MediaStream|null>(null)
  const url=useRef<string|null>(null)
@@ -34,7 +40,7 @@ export default function VideoStudio({camera,tracking=false}:{camera:boolean;trac
  }
  async function start(){
   const v=video.current;if(!v||running||!ready)return
-  const token=++generation.current;setRunning(true);setError('')
+  const token=++generation.current;setRunning(true);setError('');counter.current=new ZoneCounter();setStats(null);setResult(null)
   const canvas=document.createElement('canvas')
   try{
    if(tracking){const response=await fetch('/api/tracking/sessions?algorithm='+algorithm,{method:'POST'});if(!response.ok)throw Error('Cannot start tracking session');const data=await response.json();if(token!==generation.current){void fetch('/api/tracking/sessions/'+data.session_id,{method:'DELETE'});return}session.current=data.session_id}
@@ -52,19 +58,20 @@ export default function VideoStudio({camera,tracking=false}:{camera:boolean;trac
     const data=await response.json()
     if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Inference failed')
     if(token!==generation.current)break
+    if(zones)setStats(counter.current.update(data.objects??[],canvas.width,canvas.height,zone))
     setResult(data);setFps(1000/Math.max(1,performance.now()-begin))
     await new Promise(r=>setTimeout(r,80))
    }
   }catch(e){if(token===generation.current)setError(e instanceof Error?e.message:'Processing failed')}
   finally{if(token===generation.current){closeSession();setRunning(false);setFps(0);v.pause()}}
  }
- return <div className="panel"><h2>{camera?'Webcam detection':'Video file detection'}</h2>
+ return <><div className="panel"><h2>{camera?'Webcam detection':'Video file detection'}</h2>
  <p className="subtitle">Live sampled-frame inference · one request at a time</p>
  {camera?<button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}>Enable camera</button>:<input type="file" accept="video/*" disabled={running} onChange={e=>{const f=e.target.files?.[0];if(f)load(f)}}/>}
  {tracking&&<label className="confidence">Tracking algorithm<select value={algorithm} disabled={running} onChange={e=>setAlgorithm(e.target.value)}><option value="bytetrack">ByteTrack</option><option value="deep_sort">Deep SORT</option></select></label>}
  <label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
  <div className="video-controls"><button className="detect-button" disabled={!ready||running} onClick={()=>void start()}>Start detection</button><button className="detect-button" disabled={!running} onClick={stop}>Stop detection</button>{camera&&<button className="detect-button" onClick={()=>{stop();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;setReady(false)}}>Release camera</button>}</div>
  {error&&<p role="alert" className="detect-error">{error}</p>}
- <div className="video-pair"><div><h3>Source</h3><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><div><h3>Detection output</h3>{result?<img src={result.annotated_image} alt="Latest detected frame"/>:<p>Awaiting inference</p>}</div></div>
- <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p>{tracking&&<div className="object-list">{result?.objects?.map(o=><div key={o.id}>{o.label} · ID {o.id}</div>)}</div>}</div>
+ <div className="video-pair"><div><h3>Source</h3><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><div><h3>Detection output</h3>{result?<div className="zone-preview"><img src={result.annotated_image} alt="Latest detected frame"/>{zones&&<><div className="roi-overlay" style={{left:zone.left*100+'%',top:zone.top*100+'%',width:(zone.right-zone.left)*100+'%',height:(zone.bottom-zone.top)*100+'%'}}/><div className="line-overlay" style={{top:zone.line*100+'%'}}/></>}</div>:<p>Awaiting inference</p>}</div></div>
+ <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p>{tracking&&<div className="object-list">{result?.objects?.map(o=><div key={o.id}>{o.label} · ID {o.id}</div>)}</div>}</div>{zones&&<ZonePanel zone={zone} setZone={setZone} stats={stats} running={running}/>}</>
 }

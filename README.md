@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 4 tracking integration implemented; real-model smoke tests pending.**
+> **Status: Phase 5 zone analytics implemented in source; live validation pending.**
 
 ## Run locally (MacBook, without Docker)
 
@@ -80,3 +80,7 @@ Open Live Studio, enable the camera and grant browser permission, then start det
 ## Phase 4: Tracking Lab
 
 Install requirements-vision.txt again. Open Tracking Lab, choose webcam or local video, select ByteTrack or Deep SORT and start detection. IDs and short trajectories are scoped to each session; IDs can change after occlusion or restart. Sessions expire after 10 minutes of inactivity. Tracking runs on sampled frames, not every source frame. Deep SORT uses CPU embeddings. Actual tracker integration requires local testing; CI tests session lifecycle without downloading models.
+
+## Phase 5: Zone Intelligence
+
+Select webcam or video, choose a tracker, adjust the rectangular ROI and horizontal line, then start detection. Counts use consecutive observed track centers: entry/exit requires a visible transition across the ROI boundary; line counts are directional and use a 1.5% deadband. Missing tracks are not treated as exits. The 12×12 heatmap accumulates sampled observations. Counts reset on start, remain in browser memory and are not unique-person counts. No persistent analytics yet.
