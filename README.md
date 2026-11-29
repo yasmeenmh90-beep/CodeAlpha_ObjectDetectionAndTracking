@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 5 zone analytics implemented in source; live validation pending.**
+> **Status: Phase 7 persistent inference analytics implemented; Phase 6 redesign remains pending.**
 
 ## Run locally (MacBook, without Docker)
 
@@ -84,3 +84,7 @@ Install requirements-vision.txt again. Open Tracking Lab, choose webcam or local
 ## Phase 5: Zone Intelligence
 
 Select webcam or video, choose a tracker, adjust the rectangular ROI and horizontal line, then start detection. Counts use consecutive observed track centers: entry/exit requires a visible transition across the ROI boundary; line counts are directional and use a 1.5% deadband. Missing tracks are not treated as exits. The 12×12 heatmap accumulates sampled observations. Counts reset on start, remain in browser memory and are not unique-person counts. No persistent analytics yet.
+
+## Phase 7 analytics
+
+SQLite stores the latest 10,000 inference events locally in backend/analytics.db, including timestamp, mode, class counts and latency. Analytics refreshes every five seconds. Detection History shows the latest 100 events and exports those rows as CSV. Clear history deletes stored events. No images or tracking identities are stored. Counts are frame observations, not unique objects or session totals. Zone statistics remain browser-local.

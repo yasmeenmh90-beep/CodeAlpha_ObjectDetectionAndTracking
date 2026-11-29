@@ -1,6 +1,6 @@
 """VisionTrack API with image inference."""
 from typing import Literal
-from app.services import tracking
+from app.services import tracking, analytics
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from app.services import detection
@@ -18,7 +18,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 5}
+    return {"status": "ok", "version": settings.app_version, "phase": 7}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -55,7 +55,9 @@ async def detect_image(
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB.")
-        return await run_in_threadpool(detection.detect, data, confidence)
+        result = await run_in_threadpool(detection.detect, data, confidence)
+        await run_in_threadpool(analytics.record, 'detection', result)
+        return result
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     except ImportError as exc:
@@ -88,7 +90,9 @@ async def tracking_frame(session_id: str, file: UploadFile = File(...),
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB")
-        return await run_in_threadpool(tracking.frame, session_id, data, confidence)
+        result = await run_in_threadpool(tracking.frame, session_id, data, confidence)
+        await run_in_threadpool(analytics.record, 'tracking', result)
+        return result
     except KeyError as exc:
         raise HTTPException(404, "Tracking session expired") from exc
     except ValueError as exc:
@@ -97,3 +101,19 @@ async def tracking_frame(session_id: str, file: UploadFile = File(...),
         raise HTTPException(503, "Tracking unavailable; check vision dependencies") from exc
     finally:
         await file.close()
+
+
+@app.get("/api/analytics")
+def analytics_summary():
+    return analytics.summary()
+
+
+@app.get("/api/history")
+def analytics_history():
+    return analytics.history()
+
+
+@app.delete("/api/history")
+def analytics_clear():
+    analytics.clear()
+    return {"status": "cleared"}

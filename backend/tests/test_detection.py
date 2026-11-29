@@ -25,6 +25,7 @@ def test_image_decode():
 
 
 def test_inference_contract(monkeypatch):
+    monkeypatch.setattr('app.services.analytics.record', lambda mode, result: None)
     monkeypatch.setattr(detection, "detect", lambda data, confidence: {
         "objects": [], "count": 0, "latency_ms": 1, "device": "cpu",
         "annotated_image": "data:image/jpeg;base64,AA=="})
