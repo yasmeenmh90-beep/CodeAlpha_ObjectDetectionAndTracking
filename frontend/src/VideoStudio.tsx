@@ -1,3 +1,4 @@
+import {readPreferences} from './preferences'
 import ZonePanel from './ZonePanel'
 import {ZoneCounter} from './zoneAnalytics'
 import type {Zone,Stats,Track} from './zoneAnalytics'
@@ -19,7 +20,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  const [result,setResult]=useState<Result|null>(null)
  const [error,setError]=useState('')
  const [fps,setFps]=useState(0)
- const [confidence,setConfidence]=useState(.5)
+ const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
  function stop(){generation.current++;closeSession();setRunning(false);setFps(0);video.current?.pause()}
  useEffect(()=>()=>{generation.current++;closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
  async function openCamera(){
@@ -72,6 +73,6 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  <label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
  <div className="video-controls"><button className="detect-button" disabled={!ready||running} onClick={()=>void start()}>Start detection</button><button className="detect-button" disabled={!running} onClick={stop}>Stop detection</button>{camera&&<button className="detect-button" onClick={()=>{stop();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;setReady(false)}}>Release camera</button>}</div>
  {error&&<p role="alert" className="detect-error">{error}</p>}
- <div className="video-pair"><div><h3>Source</h3><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><div><h3>Detection output</h3>{result?<div className="zone-preview"><img src={result.annotated_image} alt="Latest detected frame"/>{zones&&<><div className="roi-overlay" style={{left:zone.left*100+'%',top:zone.top*100+'%',width:(zone.right-zone.left)*100+'%',height:(zone.bottom-zone.top)*100+'%'}}/><div className="line-overlay" style={{top:zone.line*100+'%'}}/></>}</div>:<p>Awaiting inference</p>}</div></div>
+ <div className="video-controls"><button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest('.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}>Toggle fullscreen</button></div><div className="video-pair"><div><h3>Source</h3><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><div><h3>Detection output</h3>{result?<div className="zone-preview"><img src={result.annotated_image} alt="Latest detected frame"/>{zones&&<><div className="roi-overlay" style={{left:zone.left*100+'%',top:zone.top*100+'%',width:(zone.right-zone.left)*100+'%',height:(zone.bottom-zone.top)*100+'%'}}/><div className="line-overlay" style={{top:zone.line*100+'%'}}/></>}</div>:<p>Awaiting inference</p>}</div></div>
  <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p>{tracking&&<div className="object-list">{result?.objects?.map(o=><div key={o.id}>{o.label} · ID {o.id}</div>)}</div>}</div>{zones&&<ZonePanel zone={zone} setZone={setZone} stats={stats} running={running}/>}</>
 }

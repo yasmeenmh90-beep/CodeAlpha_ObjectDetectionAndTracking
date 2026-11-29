@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 7 persistent inference analytics implemented; Phase 6 redesign remains pending.**
+> **Status: Phases 1–7 implemented in source; runtime testing remains pending.**
 
 ## Run locally (MacBook, without Docker)
 
@@ -88,3 +88,7 @@ Select webcam or video, choose a tracker, adjust the rectangular ROI and horizon
 ## Phase 7 analytics
 
 SQLite stores the latest 10,000 inference events locally in backend/analytics.db, including timestamp, mode, class counts and latency. Analytics refreshes every five seconds. Detection History shows the latest 100 events and exports those rows as CSV. Clear history deletes stored events. No images or tracking identities are stored. Counts are frame observations, not unique objects or session totals. Zone statistics remain browser-local.
+
+## Phase 6 workspace
+
+Overview launch shortcuts, fullscreen video panels, and local motion, density and default confidence preferences. Confidence applies when opening a new studio. OS reduced motion is respected.

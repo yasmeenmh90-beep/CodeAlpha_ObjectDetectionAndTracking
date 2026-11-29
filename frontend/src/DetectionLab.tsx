@@ -1,9 +1,10 @@
+import {readPreferences} from './preferences'
 import { useState } from 'react'
 import { ScanEye, Upload } from 'lucide-react'
 type Result = {objects: {label:string;confidence:number;bbox:number[]}[]; count:number; latency_ms:number; device:string; annotated_image:string}
 export default function DetectionLab() {
   const [file,setFile] = useState<File|null>(null)
-  const [confidence,setConfidence] = useState(0.5)
+  const [confidence,setConfidence] = useState(()=>readPreferences().confidence)
   const [result,setResult] = useState<Result|null>(null)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
