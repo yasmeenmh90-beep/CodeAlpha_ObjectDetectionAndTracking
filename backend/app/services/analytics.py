@@ -1,4 +1,5 @@
 """Local SQLite aggregate inference history; no images or personal identifiers."""
+import logging
 import os
 import sqlite3
 import json
@@ -21,6 +22,13 @@ def record(mode, result):
                    (datetime.now(timezone.utc).isoformat(), mode, result["count"],
                     result["latency_ms"], json.dumps(labels)))
         db.execute("DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT 10000)")
+
+def record_safe(mode, result):
+    try:
+        record(mode, result)
+    except (sqlite3.Error, OSError):
+        logging.getLogger(__name__).exception('Unable to persist inference analytics')
+
 
 def history(limit=100):
     with closing(connect()) as db:

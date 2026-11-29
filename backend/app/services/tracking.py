@@ -27,6 +27,12 @@ def create(algorithm):
         return key
 
 
+def active_sessions():
+    with _lock:
+        now = time.monotonic()
+        return sum(now - s["last"] <= TTL for s in _sessions.values())
+
+
 def close(key):
     with _lock:
         _sessions.pop(key, None)
@@ -59,7 +65,8 @@ def frame(key, data, confidence):
         tracks = []
         if session["algorithm"] == "bytetrack":
             from ultralytics.engine.results import Boxes
-            rows = np.asarray([o["bbox"] + [o["confidence"], i]
+            classes = {label: i for i, label in enumerate(sorted({o["label"] for o in objects}))}
+            rows = np.asarray([o["bbox"] + [o["confidence"], classes[o["label"]]]
                                for i, o in enumerate(objects)], dtype=np.float32).reshape(-1, 6)
             boxes = Boxes(rows, pixels.shape[:2])
             for row in session["tracker"].update(boxes, pixels):

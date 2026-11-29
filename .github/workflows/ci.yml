@@ -1,4 +1,4 @@
-name: Phase 1 checks
+name: VisionTrack regression checks
 on:
   push:
     branches: [main]
@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
+        working-directory: frontend
+      - run: npm test
         working-directory: frontend
       - run: npm run build
         working-directory: frontend

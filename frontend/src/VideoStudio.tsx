@@ -12,6 +12,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  const stream=useRef<MediaStream|null>(null)
  const url=useRef<string|null>(null)
  const generation=useRef(0)
+ const request=useRef<AbortController|null>(null)
  const session=useRef<string|null>(null)
  const [algorithm,setAlgorithm]=useState('bytetrack')
  function closeSession(){const id=session.current;session.current=null;if(id)void fetch('/api/tracking/sessions/'+id,{method:'DELETE'}).catch(()=>{})}
@@ -21,7 +22,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  const [error,setError]=useState('')
  const [fps,setFps]=useState(0)
  const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
- function stop(){generation.current++;closeSession();setRunning(false);setFps(0);video.current?.pause()}
+ function stop(){generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
  useEffect(()=>()=>{generation.current++;closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
  async function openCamera(){
   const token=++generation.current
@@ -55,12 +56,13 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
     if(!blob)throw Error('Frame capture failed')
     if(token!==generation.current)break
     const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence))
-    const response=await fetch(tracking?'/api/tracking/sessions/'+session.current+'/frame':'/api/detect/image',{method:'POST',body})
+    const controller=new AbortController();request.current=controller
+    const response=await fetch(tracking?'/api/tracking/sessions/'+session.current+'/frame':'/api/detect/image',{method:'POST',body,signal:controller.signal})
     const data=await response.json()
     if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Inference failed')
     if(token!==generation.current)break
     if(zones)setStats(counter.current.update(data.objects??[],canvas.width,canvas.height,zone))
-    setResult(data);setFps(1000/Math.max(1,performance.now()-begin))
+    setResult(data);setFps(1000/Math.max(1,performance.now()-begin+80))
     await new Promise(r=>setTimeout(r,80))
    }
   }catch(e){if(token===generation.current)setError(e instanceof Error?e.message:'Processing failed')}

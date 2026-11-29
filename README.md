@@ -92,3 +92,7 @@ SQLite stores the latest 10,000 inference events locally in backend/analytics.db
 ## Phase 6 workspace
 
 Overview launch shortcuts, fullscreen video panels, and local motion, density and default confidence preferences. Confidence applies when opening a new studio. OS reduced motion is respected.
+
+## Phase 8 regression checks
+
+Run `python -m pytest -q` and `ruff check app tests` from backend. Run `npm test` (Node 22) and `npm run build` from frontend. Tests cover ROI transitions, crossing deadband, duplicate IDs, session limits and expiry, and nonfatal analytics storage errors. Live model and browser smoke tests remain manual. Stopping a studio aborts the browser request; already-running server inference may finish. The application is intended for loopback use, not public deployment.

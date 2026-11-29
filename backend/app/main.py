@@ -18,7 +18,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 7}
+    return {"status": "ok", "version": settings.app_version, "phase": 8}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -32,7 +32,7 @@ def dashboard() -> dict:
         "active_tracks": 0,
         "processed_frames": state["processed_frames"],
         "fps": 0,
-        "sessions": 0,
+        "sessions": tracking.active_sessions(),
         "engine_status": "ready" if state["installed"] else "not_initialized",
     }
 
@@ -56,7 +56,7 @@ async def detect_image(
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB.")
         result = await run_in_threadpool(detection.detect, data, confidence)
-        await run_in_threadpool(analytics.record, 'detection', result)
+        await run_in_threadpool(analytics.record_safe, 'detection', result)
         return result
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
