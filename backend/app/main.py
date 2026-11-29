@@ -16,7 +16,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 2}
+    return {"status": "ok", "version": settings.app_version, "phase": 3}
 
 @app.get("/api/system")
 def system() -> dict:

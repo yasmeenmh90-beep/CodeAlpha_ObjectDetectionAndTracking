@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 2 image inference implemented.** Webcam and tracking are upcoming. Real model inference requires the vision dependencies and first-run weight download.
+> **Status: Phase 3 sampled-frame webcam and video inference implemented.** Persistent tracking and annotated video export are upcoming.
 
 ## Run locally (MacBook, without Docker)
 
@@ -72,3 +72,7 @@ The application binds only to localhost by default. Do not commit credentials, p
 ## Phase 2: Image detection
 
 Open Model Playground, choose a JPEG/PNG/WebP image (up to 10 MB and 20 MP), adjust confidence and click Detect objects. Results include annotated image, classes, confidence, bounding boxes and inference latency. The first request downloads YOLO11 Nano weights. CPU, MPS and CUDA are selected automatically. CI tests validate the API contract without downloading model weights; actual inference needs a local smoke test. Counters reset on server restart.
+
+## Phase 3: Live video
+
+Open Live Studio, enable the camera and grant browser permission, then start detection. For Video Intelligence choose a browser-supported local video and start detection. Frames are captured in the browser and sent sequentially to the local YOLO API. Output is sampled, not frame-complete; processing FPS measures request throughput, not source FPS. Stop pauses processing; Release camera turns off the camera. No video recordings are stored. Tracking IDs and annotated video export are not yet implemented.
