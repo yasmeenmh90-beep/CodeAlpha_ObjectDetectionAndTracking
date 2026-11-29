@@ -1,4 +1,6 @@
 """VisionTrack API with image inference."""
+from typing import Literal
+from app.services import tracking
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from app.services import detection
@@ -10,13 +12,13 @@ app = FastAPI(title=settings.app_name, version=settings.app_version)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5174", "http://127.0.0.1:5174"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 3}
+    return {"status": "ok", "version": settings.app_version, "phase": 4}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -60,5 +62,38 @@ async def detect_image(
         raise HTTPException(503, "Install requirements-vision.txt first.") from exc
     except RuntimeError as exc:
         raise HTTPException(503, "Inference failed; check model and device setup.") from exc
+    finally:
+        await file.close()
+
+
+
+@app.post("/api/tracking/sessions")
+def tracking_start(algorithm: Literal["bytetrack", "deep_sort"] = "bytetrack"):
+    try:
+        return {"session_id": tracking.create(algorithm)}
+    except RuntimeError as exc:
+        raise HTTPException(429, str(exc)) from exc
+
+
+@app.delete("/api/tracking/sessions/{session_id}")
+def tracking_stop(session_id: str):
+    tracking.close(session_id)
+    return {"status": "closed"}
+
+
+@app.post("/api/tracking/sessions/{session_id}/frame")
+async def tracking_frame(session_id: str, file: UploadFile = File(...),
+                         confidence: float = Form(.5, ge=.05, le=.95)):
+    try:
+        data = await file.read(detection.MAX_BYTES + 1)
+        if len(data) > detection.MAX_BYTES:
+            raise HTTPException(413, "Image exceeds 10 MB")
+        return await run_in_threadpool(tracking.frame, session_id, data, confidence)
+    except KeyError as exc:
+        raise HTTPException(404, "Tracking session expired") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (ImportError, RuntimeError) as exc:
+        raise HTTPException(503, "Tracking unavailable; check vision dependencies") from exc
     finally:
         await file.close()

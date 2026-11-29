@@ -4,7 +4,7 @@
 
 Premium, local-first computer vision studio. Phase 1 establishes a FastAPI backend, dark/gold React dashboard, live host metrics, tests and automated CI.
 
-> **Status: Phase 3 sampled-frame webcam and video inference implemented.** Persistent tracking and annotated video export are upcoming.
+> **Status: Phase 4 tracking integration implemented; real-model smoke tests pending.**
 
 ## Run locally (MacBook, without Docker)
 
@@ -76,3 +76,7 @@ Open Model Playground, choose a JPEG/PNG/WebP image (up to 10 MB and 20 MP), adj
 ## Phase 3: Live video
 
 Open Live Studio, enable the camera and grant browser permission, then start detection. For Video Intelligence choose a browser-supported local video and start detection. Frames are captured in the browser and sent sequentially to the local YOLO API. Output is sampled, not frame-complete; processing FPS measures request throughput, not source FPS. Stop pauses processing; Release camera turns off the camera. No video recordings are stored. Tracking IDs and annotated video export are not yet implemented.
+
+## Phase 4: Tracking Lab
+
+Install requirements-vision.txt again. Open Tracking Lab, choose webcam or local video, select ByteTrack or Deep SORT and start detection. IDs and short trajectories are scoped to each session; IDs can change after occlusion or restart. Sessions expire after 10 minutes of inactivity. Tracking runs on sampled frames, not every source frame. Deep SORT uses CPU embeddings. Actual tracker integration requires local testing; CI tests session lifecycle without downloading models.

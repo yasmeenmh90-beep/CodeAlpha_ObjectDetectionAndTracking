@@ -1,0 +1,101 @@
+"""Isolated, bounded tracking sessions using YOLO detections and Deep SORT."""
+import base64
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
+
+from app.services import detection
+
+_sessions = {}
+_lock = threading.Lock()
+TTL = 600
+MAX_SESSIONS = 4
+
+
+def create(algorithm):
+    with _lock:
+        now = time.monotonic()
+        for key in list(_sessions):
+            if now - _sessions[key]["last"] > TTL:
+                del _sessions[key]
+        if len(_sessions) >= MAX_SESSIONS:
+            raise RuntimeError("Too many tracking sessions")
+        key = uuid.uuid4().hex
+        _sessions[key] = {"algorithm": algorithm, "tracker": None,
+                          "last": now, "paths": defaultdict(lambda: deque(maxlen=30))}
+        return key
+
+
+def close(key):
+    with _lock:
+        _sessions.pop(key, None)
+
+
+def frame(key, data, confidence):
+    import cv2
+    import numpy as np
+    image = detection.decode_image(data)
+    pixels = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
+    with _lock:
+        session = _sessions.get(key)
+        if session is None or time.monotonic() - session["last"] > TTL:
+            _sessions.pop(key, None)
+            raise KeyError(key)
+        session["last"] = time.monotonic()
+        if session["tracker"] is None:
+            if session["algorithm"] == "bytetrack":
+                from ultralytics.trackers.byte_tracker import BYTETracker
+                from ultralytics.utils import IterableSimpleNamespace
+                session["tracker"] = BYTETracker(IterableSimpleNamespace(
+                    track_high_thresh=0.5, track_low_thresh=0.1,
+                    new_track_thresh=0.5, track_buffer=30,
+                    match_thresh=0.8, fuse_score=True), frame_rate=30)
+            else:
+                from deep_sort_realtime.deepsort_tracker import DeepSort
+                session["tracker"] = DeepSort(max_age=30, n_init=2, embedder_gpu=False)
+        raw = detection.detect(data, confidence)
+        objects = raw["objects"]
+        tracks = []
+        if session["algorithm"] == "bytetrack":
+            from ultralytics.engine.results import Boxes
+            rows = np.asarray([o["bbox"] + [o["confidence"], i]
+                               for i, o in enumerate(objects)], dtype=np.float32).reshape(-1, 6)
+            boxes = Boxes(rows, pixels.shape[:2])
+            for row in session["tracker"].update(boxes, pixels):
+                x1, y1, x2, y2, tid, score, cls, idx = row[:8]
+                index = int(idx)
+                if 0 <= index < len(objects):
+                    tracks.append((str(int(tid)), objects[index]["label"],
+                                   [x1, y1, x2, y2], float(score)))
+        else:
+            inputs = [([o["bbox"][0], o["bbox"][1],
+                        o["bbox"][2]-o["bbox"][0], o["bbox"][3]-o["bbox"][1]],
+                       o["confidence"], o["label"]) for o in objects]
+            for track in session["tracker"].update_tracks(inputs, frame=pixels):
+                if track.is_confirmed() and track.time_since_update == 0:
+                    tracks.append((str(track.track_id), track.get_det_class(),
+                                   track.to_ltrb(), track.get_det_conf()))
+        output = []
+        active = set()
+        for tid, label, bbox, score in tracks:
+            active.add(tid)
+            x1, y1, x2, y2 = map(int, bbox)
+            path = session["paths"][tid]
+            path.append(((x1+x2)//2, (y1+y2)//2))
+            cv2.rectangle(pixels, (x1,y1), (x2,y2), (90,210,180), 2)
+            cv2.putText(pixels, f"{label} ID {tid}", (x1,max(15,y1-5)),
+                        cv2.FONT_HERSHEY_SIMPLEX, .5, (90,210,180), 2)
+            if len(path)>1:
+                cv2.polylines(pixels, [np.asarray(path,dtype=np.int32)], False, (90,210,180), 2)
+            output.append({"id":tid,"label":label,"bbox":[x1,y1,x2,y2],
+                           "confidence":float(score or 0),"trajectory":list(path)})
+        for tid in list(session["paths"]):
+            if tid not in active:
+                del session["paths"][tid]
+        ok, encoded = cv2.imencode(".jpg", pixels)
+        if not ok:
+            raise RuntimeError("Encoding failed")
+        return {"objects":output,"count":len(output),"latency_ms":raw["latency_ms"],
+                "annotated_image":"data:image/jpeg;base64,"+
+                base64.b64encode(encoded.tobytes()).decode("ascii")}

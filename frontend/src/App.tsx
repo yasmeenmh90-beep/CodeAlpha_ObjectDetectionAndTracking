@@ -1,3 +1,4 @@
+import TrackingLab from './TrackingLab'
 import VideoStudio from './VideoStudio'
 import DetectionLab from './DetectionLab'
 import { useEffect, useState } from 'react'
@@ -10,7 +11,7 @@ const sections: { title: string; icon: LucideIcon; description: string }[] = [
   { title: 'Overview', icon: LayoutDashboard, description: 'Computer vision operations at a glance' },
   { title: 'Live Studio', icon: Camera, description: 'Live webcam object detection' },
   { title: 'Video Intelligence', icon: Video, description: 'Sampled-frame detection from local video' },
-  { title: 'Tracking Lab', icon: Radar, description: 'Persistent tracking IDs and trajectories in Phase 4' },
+  { title: 'Tracking Lab', icon: Radar, description: 'Persistent tracking IDs and trajectories' },
   { title: 'Zone Intelligence', icon: CircleDot, description: 'Region-of-interest analytics in Phase 5' },
   { title: 'Analytics', icon: BarChart3, description: 'Object statistics and trends in Phase 7' },
   { title: 'Model Playground', icon: SlidersHorizontal, description: 'YOLO image detection and confidence controls' },
@@ -59,7 +60,7 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><button title="Toggle navigation" aria-label="Toggle navigation" onClick={() => setCompact(!compact)}><Menu size={20}/></button><span>Workspace</span><span>/</span><b>{selected}</b></div><span role="status" className={`connect ${online ? 'online' : 'offline'}`}><span className="dot"/>{online ? 'Backend connected' : 'Backend offline'}</span></header>
       <main className="content">
-        <div className="eyebrow">VISION INTELLIGENCE PLATFORM <span>PHASE 03 / 09</span></div>
+        <div className="eyebrow">VISION INTELLIGENCE PLATFORM <span>PHASE 04 / 09</span></div>
         <h1>{selected}</h1><p className="subtitle">{page.description}</p>
         {selected === 'Overview' ? <>
           <div className="cards">{cards.map(({label, value, icon: Icon}) => <div key={label} className="card"><div className="card-caption">{label}<Icon size={20}/></div><strong>{value ?? '—'}</strong><small>Live workspace metric</small></div>)}</div>
@@ -69,7 +70,7 @@ export default function App() {
             {([{label:'CPU utilization',value:hardware?.cpu_percent},{label:'Memory utilization',value:hardware?.memory_percent}] as const).map(({label,value}) => <div className="usage" key={label}><div><span>{label}</span><b>{value === undefined ? '—' : `${value.toFixed(1)}%`}</b></div><div className="track"><span style={{width:`${value ?? 0}%`}}/></div></div>)}
             <p className="hardware"><HardDrive size={16}/>{hardware ? `${hardware.memory_total_gb} GB RAM` : 'Memory unavailable'}</p><p className="hardware"><Cpu size={16}/>{hardware ? `${hardware.platform} · ${hardware.architecture}` : 'Hardware unavailable'}</p></section>
           </div>
-        </> : selected === 'Live Studio' ? <VideoStudio key="camera" camera/> : selected === 'Video Intelligence' ? <VideoStudio key="file" camera={false}/> : selected === 'Model Playground' ? <DetectionLab/> : selected === 'System Monitor' ? <div className="panel placeholder"><Cpu size={48} className="gold"/><h2>Live system snapshot</h2><p>CPU {hardware?.cpu_percent ?? '—'}% · Memory {hardware?.memory_percent ?? '—'}%</p><p>{hardware?.platform ?? 'Backend offline'} · {hardware?.architecture ?? 'No hardware data'}</p></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
+        </> : selected === 'Tracking Lab' ? <TrackingLab/> : selected === 'Live Studio' ? <VideoStudio key="camera" camera/> : selected === 'Video Intelligence' ? <VideoStudio key="file" camera={false}/> : selected === 'Model Playground' ? <DetectionLab/> : selected === 'System Monitor' ? <div className="panel placeholder"><Cpu size={48} className="gold"/><h2>Live system snapshot</h2><p>CPU {hardware?.cpu_percent ?? '—'}% · Memory {hardware?.memory_percent ?? '—'}%</p><p>{hardware?.platform ?? 'Backend offline'} · {hardware?.architecture ?? 'No hardware data'}</p></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
         <footer>VISIONTRACK AI · CODEALPHA INTERNSHIP · TASK 04</footer>
       </main>
     </div>
