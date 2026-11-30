@@ -6,6 +6,7 @@ import uuid
 from collections import defaultdict, deque
 
 from app.services import detection
+from app.services.visuals import track_color, color_hex
 
 _sessions = {}
 _lock = threading.Lock()
@@ -23,7 +24,7 @@ def create(algorithm):
             raise RuntimeError("Too many tracking sessions")
         key = uuid.uuid4().hex
         _sessions[key] = {"algorithm": algorithm, "tracker": None,
-                          "last": now, "paths": defaultdict(lambda: deque(maxlen=30))}
+                          "last": now, "paths": defaultdict(lambda: deque(maxlen=60))}
         return key
 
 
@@ -38,11 +39,12 @@ def close(key):
         _sessions.pop(key, None)
 
 
-def frame(key, data, confidence):
+def frame(key, data, confidence, clean=False):
     import cv2
     import numpy as np
     image = detection.decode_image(data)
     pixels = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
+    start = time.perf_counter()
     with _lock:
         session = _sessions.get(key)
         if session is None or time.monotonic() - session["last"] > TTL:
@@ -65,7 +67,9 @@ def frame(key, data, confidence):
         tracks = []
         if session["algorithm"] == "bytetrack":
             from ultralytics.engine.results import Boxes
-            classes = {label: i for i, label in enumerate(sorted({o["label"] for o in objects}))}
+            classes = session.setdefault("classes", {})
+            for o in objects:
+                classes.setdefault(o["label"], len(classes))
             rows = np.asarray([o["bbox"] + [o["confidence"], classes[o["label"]]]
                                for i, o in enumerate(objects)], dtype=np.float32).reshape(-1, 6)
             boxes = Boxes(rows, pixels.shape[:2])
@@ -89,20 +93,23 @@ def frame(key, data, confidence):
             active.add(tid)
             x1, y1, x2, y2 = map(int, bbox)
             path = session["paths"][tid]
-            path.append(((x1+x2)//2, (y1+y2)//2))
-            cv2.rectangle(pixels, (x1,y1), (x2,y2), (90,210,180), 2)
-            cv2.putText(pixels, f"{label} ID {tid}", (x1,max(15,y1-5)),
-                        cv2.FONT_HERSHEY_SIMPLEX, .5, (90,210,180), 2)
-            if len(path)>1:
-                cv2.polylines(pixels, [np.asarray(path,dtype=np.int32)], False, (90,210,180), 2)
+            path.append(((x1+x2)//2, y2))
+            color = tuple(reversed(track_color(tid)))
+            if not clean:
+                cv2.rectangle(pixels, (x1,y1), (x2,y2), color, 1, cv2.LINE_AA)
+                cv2.putText(pixels, f"{label} ID {tid} {float(score or 0):.0%}",
+                            (x1,max(15,y1-5)), cv2.FONT_HERSHEY_SIMPLEX, .45, color, 1, cv2.LINE_AA)
+                if len(path)>1:
+                    cv2.polylines(pixels, [np.asarray(path,dtype=np.int32)], False, color, 2, cv2.LINE_AA)
             output.append({"id":tid,"label":label,"bbox":[x1,y1,x2,y2],
-                           "confidence":float(score or 0),"trajectory":list(path)})
+                           "confidence":float(score or 0),"trajectory":list(path),"color":color_hex(tid)})
         for tid in list(session["paths"]):
             if tid not in active:
                 del session["paths"][tid]
         ok, encoded = cv2.imencode(".jpg", pixels)
         if not ok:
             raise RuntimeError("Encoding failed")
-        return {"objects":output,"count":len(output),"latency_ms":raw["latency_ms"],
+        return {"objects":output,"count":len(output),"latency_ms":round((time.perf_counter()-start)*1000,1),
+                "width":pixels.shape[1],"height":pixels.shape[0],"clean_frame":clean,
                 "annotated_image":"data:image/jpeg;base64,"+
                 base64.b64encode(encoded.tobytes()).decode("ascii")}

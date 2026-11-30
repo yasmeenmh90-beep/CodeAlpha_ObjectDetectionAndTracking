@@ -1,9 +1,11 @@
+import TrackingViewport from './TrackingViewport'
+import type {VisualResult} from './TrackingViewport'
 import {readPreferences} from './preferences'
 import ZonePanel from './ZonePanel'
 import {ZoneCounter} from './zoneAnalytics'
-import type {Zone,Stats,Track} from './zoneAnalytics'
+import type {Zone,Stats} from './zoneAnalytics'
 import { useEffect, useRef, useState } from 'react'
-type Result = {objects?:Track[];annotated_image:string; count:number; latency_ms:number}
+type Result = VisualResult
 export default function VideoStudio({camera,tracking=false,zones=false}:{camera:boolean;tracking?:boolean;zones?:boolean}) {
  const [zone,setZone]=useState<Zone>({left:.2,top:.2,right:.8,bottom:.8,line:.5})
  const [stats,setStats]=useState<Stats|null>(null)
@@ -23,7 +25,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  const [fps,setFps]=useState(0)
  const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
  function stop(){generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
- useEffect(()=>()=>{generation.current++;closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
+ useEffect(()=>()=>{generation.current++;request.current?.abort();closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
  async function openCamera(){
   const token=++generation.current
   try{
@@ -49,13 +51,13 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
    await v.play()
    while(token===generation.current&&!v.ended){
     if(v.readyState<2){await new Promise(r=>setTimeout(r,100));continue}
-    const begin=performance.now();const scale=Math.min(1,640/v.videoWidth)
+    const begin=performance.now();const scale=Math.min(1,960/v.videoWidth)
     canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale)
     canvas.getContext('2d')!.drawImage(v,0,0,canvas.width,canvas.height)
     const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,'image/jpeg',.85))
     if(!blob)throw Error('Frame capture failed')
     if(token!==generation.current)break
-    const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence))
+    const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence));body.append('clean','true')
     const controller=new AbortController();request.current=controller
     const response=await fetch(tracking?'/api/tracking/sessions/'+session.current+'/frame':'/api/detect/image',{method:'POST',body,signal:controller.signal})
     const data=await response.json()
@@ -75,6 +77,6 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  <label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
  <div className="video-controls"><button className="detect-button" disabled={!ready||running} onClick={()=>void start()}>Start detection</button><button className="detect-button" disabled={!running} onClick={stop}>Stop detection</button>{camera&&<button className="detect-button" onClick={()=>{stop();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;setReady(false)}}>Release camera</button>}</div>
  {error&&<p role="alert" className="detect-error">{error}</p>}
- <div className="video-controls"><button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest('.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}>Toggle fullscreen</button></div><div className="video-pair"><div><h3>Source</h3><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><div><h3>Detection output</h3>{result?<div className="zone-preview"><img src={result.annotated_image} alt="Latest detected frame"/>{zones&&<><div className="roi-overlay" style={{left:zone.left*100+'%',top:zone.top*100+'%',width:(zone.right-zone.left)*100+'%',height:(zone.bottom-zone.top)*100+'%'}}/><div className="line-overlay" style={{top:zone.line*100+'%'}}/></>}</div>:<p>Awaiting inference</p>}</div></div>
+ <div className="video-controls"><button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest('.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}>Toggle fullscreen</button></div><div className="cinema-source"><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><TrackingViewport result={result} fps={fps} running={running} zone={zones?zone:undefined}/>
  <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p>{tracking&&<div className="object-list">{result?.objects?.map(o=><div key={o.id}>{o.label} · ID {o.id}</div>)}</div>}</div>{zones&&<ZonePanel zone={zone} setZone={setZone} stats={stats} running={running}/>}</>
 }

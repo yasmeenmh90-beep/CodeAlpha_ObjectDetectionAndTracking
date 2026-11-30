@@ -37,7 +37,7 @@ def decode_image(data):
         raise ValueError("Invalid or oversized image.") from exc
 
 
-def detect(data, confidence):
+def detect(data, confidence, clean=False):
     global _model, _device
     image = decode_image(data)
     with _lock:
@@ -59,13 +59,13 @@ def detect(data, confidence):
                             "confidence": round(float(box.conf.item()), 4),
                             "bbox": [round(float(v), 2) for v in box.xyxy[0].tolist()]})
         import cv2
-        ok, encoded = cv2.imencode(".jpg", result.plot(), [cv2.IMWRITE_JPEG_QUALITY, 85])
+        ok, encoded = cv2.imencode(".jpg", (cv2.cvtColor(__import__("numpy").asarray(image), cv2.COLOR_RGB2BGR) if clean else result.plot()), [cv2.IMWRITE_JPEG_QUALITY, 85])
         if not ok:
             raise RuntimeError("Image encoding failed")
         _counts["images"] += 1
         _counts["detections"] += len(objects)
         return {"objects": objects, "count": len(objects),
                 "latency_ms": round(elapsed, 1), "device": _device,
-                "width": image.width, "height": image.height,
+                "width": image.width, "height": image.height, "clean_frame": clean,
                 "annotated_image": "data:image/jpeg;base64," +
                 base64.b64encode(encoded.tobytes()).decode("ascii")}

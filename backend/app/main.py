@@ -18,7 +18,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 8}
+    return {"status": "ok", "version": settings.app_version, "phase": 10}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -50,12 +50,13 @@ def models() -> dict:
 async def detect_image(
     file: UploadFile = File(...),
     confidence: float = Form(0.5, ge=0.05, le=0.95),
+    clean: bool = Form(False),
 ):
     try:
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB.")
-        result = await run_in_threadpool(detection.detect, data, confidence)
+        result = await run_in_threadpool(detection.detect, data, confidence, True) if clean else await run_in_threadpool(detection.detect, data, confidence)
         await run_in_threadpool(analytics.record_safe, 'detection', result)
         return result
     except ValueError as exc:
@@ -85,12 +86,12 @@ def tracking_stop(session_id: str):
 
 @app.post("/api/tracking/sessions/{session_id}/frame")
 async def tracking_frame(session_id: str, file: UploadFile = File(...),
-                         confidence: float = Form(.5, ge=.05, le=.95)):
+                         confidence: float = Form(.5, ge=.05, le=.95), clean: bool = Form(False)):
     try:
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB")
-        result = await run_in_threadpool(tracking.frame, session_id, data, confidence)
+        result = await run_in_threadpool(tracking.frame, session_id, data, confidence, clean)
         await run_in_threadpool(analytics.record, 'tracking', result)
         return result
     except KeyError as exc:

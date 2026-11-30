@@ -127,3 +127,7 @@ Local loopback use only; no authentication or public deployment hardening. No ra
 ## Acknowledgments
 
 Developed for CodeAlpha's AI internship, Task 4. Uses OpenCV, Ultralytics YOLO, ByteTrack, Deep SORT, FastAPI, React and SQLite.
+
+## Phase 10: Cinematic tracking
+
+Video studios request clean inference frames and render synchronized SVG annotations using actual bounding boxes, confidence and session IDs. Tracking trails use up to 60 observed bottom-center points. Toggle boxes, labels, IDs, confidence, trails, glow and frame analytics; traffic/pedestrian filters affect display only. The source preview remains available. No synthetic detections or predicted paths are drawn. Actual tracker and browser testing remains required.
