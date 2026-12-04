@@ -143,3 +143,7 @@ Overview now polls real retained analytics every five seconds, with manual refre
 ## Phase 13 — Cinematic Video Studio Pro
 
 Video workspaces now include annotated PNG snapshots, browser MediaRecorder export (WebM or MP4 depending on support), 100–300% display zoom, fullscreen, searchable collapsible object inspector, and file playback pause/resume, speed and stopped-only seeking. Exports composite the actual inference frame and SVG annotations, not HUD or display zoom. Recording is silent sampled-frame output, capped at two minutes or approximately 100 MB; browser support and visual output require manual testing. No server-side recording or deployment.
+
+## Phase 14 — Advanced object tracking
+
+Select a track in the viewport or inspector, filter by class or ID, inspect fading trajectories, observed duration, image direction, pixel speed and up to 60 journey samples. Motion uses server monotonic observation time and bottom-center image coordinates; it is not calibrated physical speed or original video time. History resets on disappearance and new sessions. Browser and actual tracker acceptance remain manual.

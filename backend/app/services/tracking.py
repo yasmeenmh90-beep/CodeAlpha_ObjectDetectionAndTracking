@@ -7,6 +7,7 @@ from collections import defaultdict, deque
 
 from app.services import detection
 from app.services.visuals import track_color, color_hex
+from app.services.motion import MotionHistory
 
 _sessions = {}
 _lock = threading.Lock()
@@ -24,7 +25,7 @@ def create(algorithm):
             raise RuntimeError("Too many tracking sessions")
         key = uuid.uuid4().hex
         _sessions[key] = {"algorithm": algorithm, "tracker": None,
-                          "last": now, "paths": defaultdict(lambda: deque(maxlen=60))}
+                          "last": now, "motion": MotionHistory(), "paths": defaultdict(lambda: deque(maxlen=60))}
         return key
 
 
@@ -87,6 +88,7 @@ def frame(key, data, confidence, clean=False):
                 if track.is_confirmed() and track.time_since_update == 0:
                     tracks.append((str(track.track_id), track.get_det_class(),
                                    track.to_ltrb(), track.get_det_conf()))
+        observed_at = time.monotonic()
         output = []
         active = set()
         for tid, label, bbox, score in tracks:
@@ -94,6 +96,7 @@ def frame(key, data, confidence, clean=False):
             x1, y1, x2, y2 = map(int, bbox)
             path = session["paths"][tid]
             path.append(((x1+x2)//2, y2))
+            motion = session["motion"].observe(tid, (x1+x2)//2, y2, observed_at)
             color = tuple(reversed(track_color(tid)))
             if not clean:
                 cv2.rectangle(pixels, (x1,y1), (x2,y2), color, 1, cv2.LINE_AA)
@@ -102,10 +105,11 @@ def frame(key, data, confidence, clean=False):
                 if len(path)>1:
                     cv2.polylines(pixels, [np.asarray(path,dtype=np.int32)], False, color, 2, cv2.LINE_AA)
             output.append({"id":tid,"label":label,"bbox":[x1,y1,x2,y2],
-                           "confidence":float(score or 0),"trajectory":list(path),"color":color_hex(tid)})
+                           "confidence":float(score or 0),"trajectory":list(path),"color":color_hex(tid), **motion})
         for tid in list(session["paths"]):
             if tid not in active:
                 del session["paths"][tid]
+        session["motion"].prune(active)
         ok, encoded = cv2.imencode(".jpg", pixels)
         if not ok:
             raise RuntimeError("Encoding failed")
