@@ -1,5 +1,6 @@
 """Local SQLite aggregate inference history; no images or personal identifiers."""
 import logging
+import math
 import os
 import sqlite3
 import json
@@ -13,19 +14,30 @@ DB = Path(os.environ.get("VISIONTRACK_DB", str(Path(__file__).resolve().parents[
 def connect():
     db = sqlite3.connect(DB, timeout=10)
     db.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, timestamp TEXT, mode TEXT, count INTEGER, latency REAL, labels TEXT)")
+    with db:
+        db.execute("CREATE TABLE IF NOT EXISTS event_metadata (event_id INTEGER PRIMARY KEY, session TEXT, scores TEXT)")
     return db
 
-def record(mode, result):
+def record(mode, result, session=None):
     labels = Counter(str(o["label"]) for o in result["objects"])
     with closing(connect()) as db, db:
-        db.execute("INSERT INTO events(timestamp,mode,count,latency,labels) VALUES (?,?,?,?,?)",
+        cursor = db.execute("INSERT INTO events(timestamp,mode,count,latency,labels) VALUES (?,?,?,?,?)",
                    (datetime.now(timezone.utc).isoformat(), mode, result["count"],
                     result["latency_ms"], json.dumps(labels)))
+        scores = {}
+        for obj in result["objects"]:
+            score = obj.get("confidence")
+            if isinstance(score, (int, float)) and math.isfinite(score) and 0 <= score <= 1:
+                bins = scores.setdefault(str(obj["label"]), [0]*10)
+                bins[min(9, int(score*10))] += 1
+        db.execute("INSERT OR REPLACE INTO event_metadata VALUES (?,?,?)",
+                   (cursor.lastrowid, session, json.dumps(scores)))
         db.execute("DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT 10000)")
+        db.execute("DELETE FROM event_metadata WHERE event_id NOT IN (SELECT id FROM events)")
 
-def record_safe(mode, result):
+def record_safe(mode, result, session=None):
     try:
-        record(mode, result)
+        record(mode, result, session) if session else record(mode, result)
     except (sqlite3.Error, OSError):
         logging.getLogger(__name__).exception('Unable to persist inference analytics')
 
@@ -47,3 +59,9 @@ def summary():
 def clear():
     with closing(connect()) as db, db:
         db.execute("DELETE FROM events")
+        db.execute("DELETE FROM event_metadata")
+
+def report_events():
+    with closing(connect()) as db:
+        rows = db.execute("SELECT e.id,e.timestamp,e.mode,e.count,e.latency,e.labels,m.session,m.scores FROM events e LEFT JOIN event_metadata m ON e.id=m.event_id ORDER BY e.id").fetchall()
+    return [{"id":r[0],"timestamp":r[1],"mode":r[2],"count":r[3],"latency_ms":r[4],"labels":json.loads(r[5]),"session":r[6],"scores":json.loads(r[7]) if r[7] else {}} for r in rows]

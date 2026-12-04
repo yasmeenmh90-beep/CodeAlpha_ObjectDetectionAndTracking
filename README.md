@@ -151,3 +151,7 @@ Select a track in the viewport or inspector, filter by class or ID, inspect fadi
 ## Phase 15 — Zone Intelligence Pro
 
 Stop after an inference frame, draw up to eight polygons (3–20 vertices) or a finite two-point counting line on the viewport, save configuration locally, then restart. Zone statistics use real backend track IDs and bottom-center coordinates. Restricted alerts are local observations, not security guarantees. Dwell sums current observed occupancy time; missing tracks are not exits. Heatmap is 20×20 sampled positions. Configuration is browser-local; no server-side zone persistence. Existing backend tracking API is unchanged.
+
+## Phase 16 — Analytics and reports
+
+Analytics reads up to 10,000 retained events with UTC date/class filters, daily area trends, latency lines, confidence bars, class donut and tracking-session comparison. New metadata is stored in a separate SQLite table; older events remain readable without invented confidence or session values. Export CSV/JSON or preview and use browser Print / Save PDF. Refresh is manual. No images are stored.

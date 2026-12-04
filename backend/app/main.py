@@ -92,7 +92,7 @@ async def tracking_frame(session_id: str, file: UploadFile = File(...),
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB")
         result = await run_in_threadpool(tracking.frame, session_id, data, confidence, clean)
-        await run_in_threadpool(analytics.record, 'tracking', result)
+        await run_in_threadpool(analytics.record_safe, 'tracking', result, session_id)
         return result
     except KeyError as exc:
         raise HTTPException(404, "Tracking session expired") from exc
@@ -118,3 +118,7 @@ def analytics_history():
 def analytics_clear():
     analytics.clear()
     return {"status": "cleared"}
+
+@app.get("/api/analytics/report")
+def analytics_report():
+    return analytics.report_events()

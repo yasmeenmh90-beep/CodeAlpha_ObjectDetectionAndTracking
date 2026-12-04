@@ -1,7 +1,9 @@
+import ReportStudio from './ReportStudio'
 import {useEffect,useState} from 'react'
 type Event={id:number;timestamp:string;mode:string;count:number;latency_ms:number;labels:Record<string,number>}
 type Summary={frames:number;observations:number;average_latency_ms:number;labels:Record<string,number>;recent:Event[]}
-export default function Analytics({history=false}:{history?:boolean}){
+export default function Analytics({history=false}:{history?:boolean}){return history?<LegacyAnalytics history/>:<ReportStudio/>}
+function LegacyAnalytics({history=false}:{history?:boolean}){
  const [data,setData]=useState<Summary|null>(null)
  const [rows,setRows]=useState<Event[]>([])
  const [error,setError]=useState('')
