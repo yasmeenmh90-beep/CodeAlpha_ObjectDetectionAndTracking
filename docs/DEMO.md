@@ -1,17 +1,12 @@
-# Demo recording plan (approximately 4–5 minutes)
+# Final demo (5 minutes)
 
-Before recording: run both servers, use a non-sensitive sample image and short video, warm up YOLO and both trackers, grant camera permission, and complete acceptance tests.
+0:00–0:30 — Introduce CodeAlpha Task 4 and local-first architecture.
+0:30–1:15 — Upload a video, start inference, show boxes and labels.
+1:15–2:00 — Tracking Lab: IDs, trails, inspector and estimated pixel speed.
+2:00–2:40 — Draw and save a zone on a stopped frame, restart and show counters.
+2:40–3:20 — Multi-Camera: two independent video files and count alert.
+3:20–4:00 — Analytics filters, report preview and CSV export.
+4:00–4:35 — Model Playground: show actual measured benchmark and available devices.
+4:35–5:00 — Settings theme switch, CI and limitations.
 
-| Segment | Action | Suggested narration |
-|---|---|---|
-| 0:00–0:25 | Overview | VisionTrack AI is my CodeAlpha Task 4 local computer vision workstation. |
-| 0:25–0:55 | Model Playground | YOLO detects objects, draws bounding boxes and reports confidence. |
-| 0:55–1:25 | Live Studio | OpenCV and YOLO process sampled webcam frames through the local API. |
-| 1:25–1:55 | Video Intelligence | The same detection pipeline supports local video files. |
-| 1:55–2:40 | Tracking Lab | ByteTrack and Deep SORT associate detections across frames using session-scoped IDs. |
-| 2:40–3:15 | Zone Intelligence | ROI transitions, directional line crossings and sampled movement density provide additional analytics. |
-| 3:15–3:45 | Analytics and history | SQLite retains aggregate inference events, and recent records can be exported as CSV. |
-| 3:45–4:15 | Settings and tests | The workspace supports local preferences and automated regression checks. |
-| 4:15–4:30 | Closing | Thank you CodeAlpha for the opportunity. |
-
-Only narrate features demonstrated successfully. Do not claim measured accuracy or FPS without actual results. On macOS use Shift-Command-5 to record a selected screen area. Stop camera and recording when finished.
+Rehearse first. Only describe results actually observed. Recording is optional if unsupported by the browser; use a separate screen recorder for the demo.

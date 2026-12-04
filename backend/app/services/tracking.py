@@ -63,7 +63,7 @@ def frame(key, data, confidence, clean=False):
             else:
                 from deep_sort_realtime.deepsort_tracker import DeepSort
                 session["tracker"] = DeepSort(max_age=30, n_init=2, embedder_gpu=False)
-        raw = detection.detect(data, confidence)
+        raw = detection.detect(data, confidence, True)
         objects = raw["objects"]
         tracks = []
         if session["algorithm"] == "bytetrack":

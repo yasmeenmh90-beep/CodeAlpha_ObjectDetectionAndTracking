@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react'
 import { Search, ChevronRight, Command, X, Activity, BarChart3, Camera, CircleDot, Cpu, Database, LayoutDashboard, Menu, Radar, ScanEye, Settings2, SlidersHorizontal, Video, HardDrive } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-type Dashboard = { total_detections: number; active_tracks: number; processed_frames: number; fps: number; sessions: number; engine_status: string }
+type Dashboard = { total_detections: number; active_tracks: number | null; processed_frames: number; fps: number | null; sessions: number; engine_status: string }
 type Hardware = { platform: string; architecture: string; cpu_percent: number; memory_percent: number; memory_total_gb: number; acceleration: string }
 const sections: { title: string; icon: LucideIcon; description: string }[] = [
   { title: 'Overview', icon: LayoutDashboard, description: 'Computer vision operations at a glance' },
@@ -43,19 +43,20 @@ export default function App() {
   const [hardware, setHardware] = useState<Hardware | null>(null)
   useEffect(() => {
     let active = true
+    let timer: ReturnType<typeof setTimeout>
+    const controller=new AbortController()
     async function refresh() {
       try {
-        const responses = await Promise.all(['/api/health', '/api/dashboard', '/api/system'].map(path => fetch(path)))
+        const responses = await Promise.all(['/api/health', '/api/dashboard', '/api/system'].map(path => fetch(path,{signal:controller.signal})))
         if (!responses.every(response => response.ok)) throw Error('Backend offline')
         const [health, metrics, system] = await Promise.all(responses.map(response => response.json()))
         if (active) { setOnline(health.status === 'ok'); setDashboard(metrics); setHardware(system) }
       } catch {
         if (active) { setOnline(false); setDashboard(null); setHardware(null) }
-      }
+      } finally {if(active)timer=setTimeout(refresh,5000)}
     }
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 5000)
-    return () => { active = false; window.clearInterval(timer) }
+    return () => { active = false; controller.abort(); clearTimeout(timer) }
   }, [])
   const page = sections.find(section => section.title === selected)!
   const PageIcon = page.icon
@@ -74,7 +75,7 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><button title="Toggle navigation" aria-label="Toggle navigation" onClick={() => setCompact(!compact)}><Menu size={20}/></button><span>Workspace</span><span>/</span><b>{selected}</b></div><div className="header-actions"><button className="command-trigger" onClick={()=>setPalette(true)}><Search size={15}/><span>Find workspace</span><kbd>⌘ K</kbd></button><span role="status" className={`connect ${online ? 'online' : 'offline'}`}><span className="dot"/>{online ? 'Backend connected' : 'Backend offline'}</span></div></header>
       <main key={selected} className={"content ultimate-page accent-"+accents[pageIndex]}>
-        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 19</span></div>
+        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 20</span></div>
         {selected === 'Overview' ? <MissionControl dashboard={dashboard} hardware={hardware} online={online} navigate={navigate}/> : selected === 'Multi-Camera' ? <MultiStudio/> : selected === 'Settings' ? <SettingsStudio value={preferences} onChange={updatePreferences}/> : selected === 'Analytics' ? <Analytics key="analytics"/> : selected === 'Detection History' ? <Analytics key="history" history/> : selected === 'Zone Intelligence' ? <ZoneStudio/> : selected === 'Tracking Lab' ? <TrackingLab/> : selected === 'Live Studio' ? <VideoStudio key="camera" camera/> : selected === 'Video Intelligence' ? <VideoStudio key="file" camera={false}/> : selected === 'Model Playground' ? <PerformanceLab/> : selected === 'System Monitor' ? <div className="system-grid">{[{label:'CPU utilization',value:hardware?.cpu_percent,icon:Cpu},{label:'Memory utilization',value:hardware?.memory_percent,icon:HardDrive}].map(({label,value,icon:Icon})=><section className="panel gauge-panel" key={label}><Icon size={24}/><h2>{label}</h2><div className="gauge" style={{background:'conic-gradient(var(--accent) '+(value??0)+'%, #232b39 0)'}}><strong>{value===undefined?'—':value.toFixed(1)+'%'}</strong></div><small>Live host telemetry · 5 second refresh</small></section>)}<section className="panel"><h2>Host configuration</h2>{[['Platform',hardware?.platform],['Architecture',hardware?.architecture],['Installed RAM',hardware?hardware.memory_total_gb+' GB':undefined],['Acceleration',hardware?.acceleration],['Engine',dashboard?.engine_status]].map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><b>{v??'Unavailable'}</b></div>)}</section></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
         <footer>VISIONTRACK AI · CODEALPHA INTERNSHIP · TASK 04</footer>
       </main>

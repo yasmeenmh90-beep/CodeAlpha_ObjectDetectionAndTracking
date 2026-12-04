@@ -5,10 +5,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from app.services import detection
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.core.config import settings
 from app.services.system import system_snapshot
 
 app = FastAPI(title=settings.app_name, version=settings.app_version)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5174", "http://127.0.0.1:5174"],
@@ -18,7 +20,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 18}
+    return {"status": "ok", "version": settings.app_version, "phase": 20}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -29,9 +31,9 @@ def dashboard() -> dict:
     state = detection.snapshot()
     return {
         "total_detections": state["total_detections"],
-        "active_tracks": 0,
+        "active_tracks": None,
         "processed_frames": state["processed_frames"],
-        "fps": 0,
+        "fps": None,
         "sessions": tracking.active_sessions(),
         "engine_status": "ready" if state["installed"] else "not_initialized",
     }
