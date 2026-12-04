@@ -147,3 +147,7 @@ Video workspaces now include annotated PNG snapshots, browser MediaRecorder expo
 ## Phase 14 — Advanced object tracking
 
 Select a track in the viewport or inspector, filter by class or ID, inspect fading trajectories, observed duration, image direction, pixel speed and up to 60 journey samples. Motion uses server monotonic observation time and bottom-center image coordinates; it is not calibrated physical speed or original video time. History resets on disappearance and new sessions. Browser and actual tracker acceptance remain manual.
+
+## Phase 15 — Zone Intelligence Pro
+
+Stop after an inference frame, draw up to eight polygons (3–20 vertices) or a finite two-point counting line on the viewport, save configuration locally, then restart. Zone statistics use real backend track IDs and bottom-center coordinates. Restricted alerts are local observations, not security guarantees. Dwell sums current observed occupancy time; missing tracks are not exits. Heatmap is 20×20 sampled positions. Configuration is browser-local; no server-side zone persistence. Existing backend tracking API is unchanged.

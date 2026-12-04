@@ -1,0 +1,5 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {contains,crossing,ZoneProCounter} from '../src/zonePro.ts'
+test('polygon and finite line',()=>{const points=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];assert.equal(contains({x:.5,y:.5},points),true);assert.equal(contains({x:2,y:.5},points),false);assert.equal(crossing({x:.5,y:0},{x:.5,y:1},{a:{x:0,y:.5},b:{x:1,y:.5}}),1);assert.equal(crossing({x:2,y:0},{x:2,y:1},{a:{x:0,y:.5},b:{x:1,y:.5}}),0)})
+test('observed entry dwell exit and missing track',()=>{const c=new ZoneProCounter();const config={regions:[{id:'z',name:'Zone',color:'#ffffff',restricted:true,points:[{x:.2,y:.2},{x:.8,y:.2},{x:.8,y:.8},{x:.2,y:.8}]}],line:null};const frame=(x:number)=>[{id:'1',label:'car',bbox:[x,30,x,50]}];c.update(frame(10),100,100,config,0);let s=c.update(frame(50),100,100,config,1);assert.equal(s.regions.z.entries,1);assert.equal(s.regions.z.alerts,1);s=c.update(frame(50),100,100,config,3);assert.equal(s.regions.z.dwell,2);s=c.update(frame(90),100,100,config,4);assert.equal(s.regions.z.exits,1);s=c.update([],100,100,config,5);assert.equal(s.regions.z.exits,1)})
