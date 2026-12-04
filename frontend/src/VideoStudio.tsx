@@ -69,8 +69,8 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
     const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence));body.append('clean','true')
     const controller=new AbortController();request.current=controller
     const response=await fetch(tracking?'/api/tracking/sessions/'+session.current+'/frame':'/api/detect/image',{method:'POST',body,signal:controller.signal})
+    if(!response.ok){const message=await response.text();let detail=message;try{detail=JSON.parse(message).detail??message}catch{/* non-JSON error */}throw Error(typeof detail==='string'?`Inference failed (${response.status}): ${detail.slice(0,300)}`:`Inference failed (${response.status})`)}
     const data=await response.json()
-    if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Inference failed')
     if(token!==generation.current)break
     if(zones)setStats(counter.current.update(data.objects??[],canvas.width,canvas.height,config,performance.now()/1000))
     onSample?.(data);setResult(data);setFps(1000/Math.max(1,performance.now()-begin+80))

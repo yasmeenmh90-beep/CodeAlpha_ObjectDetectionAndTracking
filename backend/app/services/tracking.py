@@ -1,5 +1,6 @@
 """Isolated, bounded tracking sessions using YOLO detections and Deep SORT."""
 import base64
+import inspect
 import threading
 import time
 import uuid
@@ -56,10 +57,12 @@ def frame(key, data, confidence, clean=False):
             if session["algorithm"] == "bytetrack":
                 from ultralytics.trackers.byte_tracker import BYTETracker
                 from ultralytics.utils import IterableSimpleNamespace
-                session["tracker"] = BYTETracker(IterableSimpleNamespace(
+                args = IterableSimpleNamespace(
                     track_high_thresh=0.5, track_low_thresh=0.1,
                     new_track_thresh=0.5, track_buffer=30,
-                    match_thresh=0.8, fuse_score=True), frame_rate=30)
+                    match_thresh=0.8, fuse_score=True)
+                kwargs = {"frame_rate": 30} if "frame_rate" in inspect.signature(BYTETracker).parameters else {}
+                session["tracker"] = BYTETracker(args, **kwargs)
             else:
                 from deep_sort_realtime.deepsort_tracker import DeepSort
                 session["tracker"] = DeepSort(max_age=30, n_init=2, embedder_gpu=False)
