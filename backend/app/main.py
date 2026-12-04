@@ -136,13 +136,15 @@ async def benchmark_image(
     device: Literal["cpu", "cuda", "mps"] = Form("cpu"),
     confidence: float = Form(.5, ge=.05, le=.95),
     iou: float = Form(.7, ge=.1, le=.95),
-    resolution: Literal[320, 480, 640, 960] = Form(640),
+    resolution: int = Form(640),
     repeats: int = Form(3, ge=1, le=10),
 ):
     try:
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB")
+        if resolution not in (320, 480, 640, 960):
+            raise HTTPException(422, "Unsupported resolution")
         return await run_in_threadpool(benchmark.run, data, model, device,
                                        confidence, iou, resolution, repeats)
     except ValueError as exc:
