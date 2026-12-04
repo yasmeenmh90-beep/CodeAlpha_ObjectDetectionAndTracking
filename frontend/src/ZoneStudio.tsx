@@ -2,5 +2,5 @@ import {useState} from 'react'
 import VideoStudio from './VideoStudio'
 export default function ZoneStudio(){
  const [camera,setCamera]=useState(true)
- return <><div className="video-controls"><button className="detect-button" onClick={()=>setCamera(true)}>Webcam</button><button className="detect-button" onClick={()=>setCamera(false)}>Video file</button></div><VideoStudio key={String(camera)} camera={camera} tracking zones/></>
+ return <><div className="source-switch"><small>ZONE SOURCE</small><button aria-pressed={camera} onClick={()=>setCamera(true)}>Webcam</button><button aria-pressed={!camera} onClick={()=>setCamera(false)}>Video file</button></div><VideoStudio key={String(camera)} camera={camera} tracking zones/></>
 }
