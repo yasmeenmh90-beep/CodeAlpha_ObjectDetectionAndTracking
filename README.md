@@ -159,3 +159,7 @@ Analytics reads up to 10,000 retained events with UTC date/class filters, daily 
 ## Phase 17 — Multi-Camera and Smart Alerts
 
 Multi-Camera supports up to four independent tracking sources, local videos or browser camera devices, per-source metrics, count and saved restricted-polygon rules, and a local notification history (200 events). Alerts trigger on condition transitions, not every frame. Shared backend inference is serialized; actual throughput and camera compatibility require local testing. Source labels are held in tracking sessions; alert history is browser-local.
+
+## Phase 18 — AI Model & Performance Lab
+
+Model Playground supports YOLO11 nano/small/medium, available CPU/CUDA/MPS devices, confidence, IoU, resolution and 1–10 measured predictions after one warm-up. Compare up to 12 runs on the same image and export CSV/JSON. Timings are synchronized prediction wall time, excluding model loading and JPEG encoding; throughput is reciprocal mean latency, not video FPS or accuracy. Experiments use a separate model under the shared inference lock and do not change tracking defaults. First run may download weights. Hardware testing is required locally.

@@ -1,6 +1,6 @@
 """VisionTrack API with image inference."""
 from typing import Literal
-from app.services import tracking, analytics
+from app.services import tracking, analytics, benchmark
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from app.services import detection
@@ -18,7 +18,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "version": settings.app_version, "phase": 10}
+    return {"status": "ok", "version": settings.app_version, "phase": 18}
 
 @app.get("/api/system")
 def system() -> dict:
@@ -122,3 +122,32 @@ def analytics_clear():
 @app.get("/api/analytics/report")
 def analytics_report():
     return analytics.report_events()
+
+
+@app.get("/api/benchmark/capabilities")
+def benchmark_capabilities():
+    return benchmark.capabilities()
+
+
+@app.post("/api/benchmark")
+async def benchmark_image(
+    file: UploadFile = File(...),
+    model: Literal["yolo11n.pt", "yolo11s.pt", "yolo11m.pt"] = Form("yolo11n.pt"),
+    device: Literal["cpu", "cuda", "mps"] = Form("cpu"),
+    confidence: float = Form(.5, ge=.05, le=.95),
+    iou: float = Form(.7, ge=.1, le=.95),
+    resolution: Literal[320, 480, 640, 960] = Form(640),
+    repeats: int = Form(3, ge=1, le=10),
+):
+    try:
+        data = await file.read(detection.MAX_BYTES + 1)
+        if len(data) > detection.MAX_BYTES:
+            raise HTTPException(413, "Image exceeds 10 MB")
+        return await run_in_threadpool(benchmark.run, data, model, device,
+                                       confidence, iou, resolution, repeats)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (ImportError, RuntimeError, OSError) as exc:
+        raise HTTPException(503, "Benchmark unavailable; check dependencies, weights and device") from exc
+    finally:
+        await file.close()
