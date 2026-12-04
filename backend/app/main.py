@@ -71,9 +71,9 @@ async def detect_image(
 
 
 @app.post("/api/tracking/sessions")
-def tracking_start(algorithm: Literal["bytetrack", "deep_sort"] = "bytetrack"):
+def tracking_start(algorithm: Literal["bytetrack", "deep_sort"] = "bytetrack", source: str = ""):
     try:
-        return {"session_id": tracking.create(algorithm)}
+        return {"session_id": tracking.create(algorithm, source[:80])}
     except RuntimeError as exc:
         raise HTTPException(429, str(exc)) from exc
 

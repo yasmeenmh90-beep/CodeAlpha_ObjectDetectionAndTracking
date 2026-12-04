@@ -155,3 +155,7 @@ Stop after an inference frame, draw up to eight polygons (3–20 vertices) or a 
 ## Phase 16 — Analytics and reports
 
 Analytics reads up to 10,000 retained events with UTC date/class filters, daily area trends, latency lines, confidence bars, class donut and tracking-session comparison. New metadata is stored in a separate SQLite table; older events remain readable without invented confidence or session values. Export CSV/JSON or preview and use browser Print / Save PDF. Refresh is manual. No images are stored.
+
+## Phase 17 — Multi-Camera and Smart Alerts
+
+Multi-Camera supports up to four independent tracking sources, local videos or browser camera devices, per-source metrics, count and saved restricted-polygon rules, and a local notification history (200 events). Alerts trigger on condition transitions, not every frame. Shared backend inference is serialized; actual throughput and camera compatibility require local testing. Source labels are held in tracking sessions; alert history is browser-local.

@@ -6,7 +6,7 @@ import {ZoneProCounter,loadConfig} from './zonePro'
 import type {Config,Point,Snapshot} from './zonePro'
 import { useEffect, useRef, useState } from 'react'
 type Result = VisualResult
-export default function VideoStudio({camera,tracking=false,zones=false}:{camera:boolean;tracking?:boolean;zones?:boolean}) {
+export default function VideoStudio({camera,tracking=false,zones=false,deviceId,onSample,sourceName}:{camera:boolean;tracking?:boolean;zones?:boolean;deviceId?:string;onSample?:(s:Result)=>void;sourceName?:string}) {
  const [config,setConfig]=useState<Config>(loadConfig)
  const [stats,setStats]=useState<Snapshot|null>(null)
  const [draft,setDraft]=useState<Point[]>([]),[drawMode,setDrawMode]=useState('')
@@ -36,7 +36,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
   const token=++generation.current
   try{
    setError('')
-   const media=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:false})
+   const media=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},...(deviceId?{deviceId:{exact:deviceId}}:{})},audio:false})
    if(token!==generation.current||!video.current){media.getTracks().forEach(t=>t.stop());return}
    stream.current?.getTracks().forEach(t=>t.stop());stream.current=media;video.current.srcObject=media
    await video.current.play();setReady(true)
@@ -53,7 +53,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
   const token=++generation.current;pausedRef.current=false;setPaused(false);setDraft([]);setDrawMode('');setRunId(n=>n+1);setRunning(true);setError('');counter.current=new ZoneProCounter();setStats(null);setResult(null)
   const canvas=document.createElement('canvas')
   try{
-   if(tracking){const response=await fetch('/api/tracking/sessions?algorithm='+algorithm,{method:'POST'});if(!response.ok)throw Error('Cannot start tracking session');const data=await response.json();if(token!==generation.current){void fetch('/api/tracking/sessions/'+data.session_id,{method:'DELETE'});return}session.current=data.session_id}
+   if(tracking){const response=await fetch('/api/tracking/sessions?algorithm='+algorithm+(sourceName?'&source='+encodeURIComponent(sourceName):''),{method:'POST'});if(!response.ok)throw Error('Cannot start tracking session');const data=await response.json();if(token!==generation.current){void fetch('/api/tracking/sessions/'+data.session_id,{method:'DELETE'});return}session.current=data.session_id}
    await v.play()
    while(token===generation.current&&!v.ended){
     if(pausedRef.current){await new Promise(r=>setTimeout(r,100));continue}
@@ -71,7 +71,7 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
     if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Inference failed')
     if(token!==generation.current)break
     if(zones)setStats(counter.current.update(data.objects??[],canvas.width,canvas.height,config,performance.now()/1000))
-    setResult(data);setFps(1000/Math.max(1,performance.now()-begin+80))
+    onSample?.(data);setResult(data);setFps(1000/Math.max(1,performance.now()-begin+80))
     await new Promise(r=>setTimeout(r,80))
    }
   }catch(e){if(token===generation.current)setError(e instanceof Error?e.message:'Processing failed')}

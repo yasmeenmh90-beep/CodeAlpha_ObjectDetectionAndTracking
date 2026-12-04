@@ -15,7 +15,7 @@ TTL = 600
 MAX_SESSIONS = 4
 
 
-def create(algorithm):
+def create(algorithm, source=''):
     with _lock:
         now = time.monotonic()
         for key in list(_sessions):
@@ -24,7 +24,7 @@ def create(algorithm):
         if len(_sessions) >= MAX_SESSIONS:
             raise RuntimeError("Too many tracking sessions")
         key = uuid.uuid4().hex
-        _sessions[key] = {"algorithm": algorithm, "tracker": None,
+        _sessions[key] = {"algorithm": algorithm, "source": source, "tracker": None,
                           "last": now, "motion": MotionHistory(), "paths": defaultdict(lambda: deque(maxlen=60))}
         return key
 
