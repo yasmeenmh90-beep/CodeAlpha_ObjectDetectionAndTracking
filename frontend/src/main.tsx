@@ -7,3 +7,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><
 import './ultimate.css'
 
 import './mission.css'
+
+import './studio.css'

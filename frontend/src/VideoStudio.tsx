@@ -18,13 +18,15 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  const session=useRef<string|null>(null)
  const [algorithm,setAlgorithm]=useState('bytetrack')
  function closeSession(){const id=session.current;session.current=null;if(id)void fetch('/api/tracking/sessions/'+id,{method:'DELETE'}).catch(()=>{})}
+ const pausedRef=useRef(false)
+ const [paused,setPaused]=useState(false),[speed,setSpeed]=useState(1),[position,setPosition]=useState(0),[duration,setDuration]=useState(0)
  const [running,setRunning]=useState(false)
  const [ready,setReady]=useState(false)
  const [result,setResult]=useState<Result|null>(null)
  const [error,setError]=useState('')
  const [fps,setFps]=useState(0)
  const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
- function stop(){generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
+ function stop(){pausedRef.current=false;setPaused(false);generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
  useEffect(()=>()=>{generation.current++;request.current?.abort();closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
  async function openCamera(){
   const token=++generation.current
@@ -44,12 +46,13 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
  }
  async function start(){
   const v=video.current;if(!v||running||!ready)return
-  const token=++generation.current;setRunning(true);setError('');counter.current=new ZoneCounter();setStats(null);setResult(null)
+  const token=++generation.current;pausedRef.current=false;setPaused(false);setRunning(true);setError('');counter.current=new ZoneCounter();setStats(null);setResult(null)
   const canvas=document.createElement('canvas')
   try{
    if(tracking){const response=await fetch('/api/tracking/sessions?algorithm='+algorithm,{method:'POST'});if(!response.ok)throw Error('Cannot start tracking session');const data=await response.json();if(token!==generation.current){void fetch('/api/tracking/sessions/'+data.session_id,{method:'DELETE'});return}session.current=data.session_id}
    await v.play()
    while(token===generation.current&&!v.ended){
+    if(pausedRef.current){await new Promise(r=>setTimeout(r,100));continue}
     if(v.readyState<2){await new Promise(r=>setTimeout(r,100));continue}
     const begin=performance.now();const scale=Math.min(1,960/v.videoWidth)
     canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale)
@@ -68,15 +71,15 @@ export default function VideoStudio({camera,tracking=false,zones=false}:{camera:
     await new Promise(r=>setTimeout(r,80))
    }
   }catch(e){if(token===generation.current)setError(e instanceof Error?e.message:'Processing failed')}
-  finally{if(token===generation.current){closeSession();setRunning(false);setFps(0);v.pause()}}
+  finally{if(token===generation.current){closeSession();setRunning(false);setPaused(false);pausedRef.current=false;setFps(0);v.pause()}}
  }
- return <><div className="panel"><h2>{camera?'Webcam detection':'Video file detection'}</h2>
+ return <><div className="panel pro-studio"><h2>{camera?'Webcam detection':'Video file detection'}</h2>
  <p className="subtitle">Live sampled-frame inference · one request at a time</p>
  {camera?<button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}>Enable camera</button>:<input type="file" accept="video/*" disabled={running} onChange={e=>{const f=e.target.files?.[0];if(f)load(f)}}/>}
  {tracking&&<label className="confidence">Tracking algorithm<select value={algorithm} disabled={running} onChange={e=>setAlgorithm(e.target.value)}><option value="bytetrack">ByteTrack</option><option value="deep_sort">Deep SORT</option></select></label>}
  <label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
  <div className="video-controls"><button className="detect-button" disabled={!ready||running} onClick={()=>void start()}>Start detection</button><button className="detect-button" disabled={!running} onClick={stop}>Stop detection</button>{camera&&<button className="detect-button" onClick={()=>{stop();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;setReady(false)}}>Release camera</button>}</div>
  {error&&<p role="alert" className="detect-error">{error}</p>}
- <div className="video-controls"><button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest('.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}>Toggle fullscreen</button></div><div className="cinema-source"><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>setReady(true)} onError={()=>setError('Video cannot be decoded by this browser')}/></div><TrackingViewport result={result} fps={fps} running={running} zone={zones?zone:undefined}/>
- <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p>{tracking&&<div className="object-list">{result?.objects?.map(o=><div key={o.id}>{o.label} · ID {o.id}</div>)}</div>}</div>{zones&&<ZonePanel zone={zone} setZone={setZone} stats={stats} running={running}/>}</>
+ <div className="video-controls"><button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest('.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}>Toggle fullscreen</button></div><div className="cinema-source"><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>{setReady(true);setDuration(Number.isFinite(video.current?.duration)?video.current!.duration:0)}} onTimeUpdate={()=>setPosition(video.current?.currentTime??0)} onError={()=>setError('Video cannot be decoded by this browser')}/></div>{!camera&&<div className="pro-playback"><button className="secondary-button" disabled={!running} onClick={async()=>{const v=video.current;if(!v)return;if(pausedRef.current){try{await v.play();pausedRef.current=false;setPaused(false)}catch{setError('Playback failed')}}else{pausedRef.current=true;setPaused(true);v.pause();setFps(0)}}}>{paused?'Resume':'Pause'}</button><label>Position <input aria-label="Video position" type="range" min={0} max={duration||1} step=".1" value={Math.min(position,duration||1)} disabled={running||!ready} onChange={e=>{if(video.current){video.current.currentTime=Number(e.target.value);setPosition(Number(e.target.value));setResult(null)}}}/></label><span>{position.toFixed(1)} / {duration.toFixed(1)} s</span><label>Speed <select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);if(video.current)video.current.playbackRate=n}}>{[.25,.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label></div>}<TrackingViewport result={result} fps={fps} running={running} zone={zones?zone:undefined}/>
+ <p>{result?.count??0} objects in latest frame · {fps.toFixed(1)} processing FPS · {result?.latency_ms??0} ms inference</p></div>{zones&&<ZonePanel zone={zone} setZone={setZone} stats={stats} running={running}/>}</>
 }

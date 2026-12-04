@@ -139,3 +139,7 @@ Grouped navigation, searchable workspace palette (Cmd/Ctrl+K), page-specific acc
 ## Phase 12 — AI Mission Control
 
 Overview now polls real retained analytics every five seconds, with manual refresh, event-sequence chart filters, object distribution, recent activity, system health and workspace shortcuts. Runtime counters and retained history are explicitly distinguished. No simulated FPS, active-track counts or detections are shown. Radar is decorative. Analytics failures retain the last snapshot with a warning. Browser acceptance remains manual.
+
+## Phase 13 — Cinematic Video Studio Pro
+
+Video workspaces now include annotated PNG snapshots, browser MediaRecorder export (WebM or MP4 depending on support), 100–300% display zoom, fullscreen, searchable collapsible object inspector, and file playback pause/resume, speed and stopped-only seeking. Exports composite the actual inference frame and SVG annotations, not HUD or display zoom. Recording is silent sampled-frame output, capped at two minutes or approximately 100 MB; browser support and visual output require manual testing. No server-side recording or deployment.

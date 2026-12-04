@@ -1,0 +1,23 @@
+import {useEffect,useRef,useState} from 'react'
+import {Camera, Circle, Download, Maximize, Minus, Plus, Square, RotateCcw} from 'lucide-react'
+import {composeFrame,downloadBlob,recordingFormat} from './studioExport'
+export default function StudioTools({frame,ready,zoom,setZoom}:{frame:React.RefObject<HTMLDivElement|null>;ready:boolean;zoom:number;setZoom:(n:number)=>void}){
+ const [recording,setRecording]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[clip,setClip]=useState<Blob|null>(null)
+ const recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true),starting=useRef(false)
+ const generation=useRef(0)
+ function stop(){generation.current++;if(timer.current)clearTimeout(timer.current);timer.current=null;if(recorder.current?.state==='recording')recorder.current.stop()}
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop();stream.current?.getTracks().forEach(t=>t.stop())}},[])
+ async function snapshot(){if(!frame.current)return;setError('');try{const canvas=document.createElement('canvas');await composeFrame(canvas,frame.current);canvas.toBlob(b=>{if(b)downloadBlob(b,'visiontrack-snapshot.png');else if(mounted.current)setError('Snapshot encoding failed')},'image/png')}catch(e){setError(e instanceof Error?e.message:'Snapshot failed')}}
+ async function start(){if(!frame.current||starting.current||recorder.current?.state==='recording')return;starting.current=true;setBusy(true);setError('');const token=++generation.current;try{
+ if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)throw Error('Recording is not supported by this browser')
+ const canvas=document.createElement('canvas');await composeFrame(canvas,frame.current);if(!mounted.current||token!==generation.current)return
+ const mime=recordingFormat(m=>MediaRecorder.isTypeSupported(m));const media=canvas.captureStream(12);stream.current=media
+ const rec=new MediaRecorder(media,mime?{mimeType:mime}:undefined);recorder.current=rec;const chunks:Blob[]=[];let bytes=0
+ rec.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);bytes+=e.data.size;if(bytes>100*1024*1024)stop()}}
+ rec.onstop=()=>{media.getTracks().forEach(t=>t.stop());if(stream.current===media)stream.current=null;if(mounted.current){setRecording(false);setClip(new Blob(chunks,{type:rec.mimeType||chunks[0]?.type||'video/webm'}))}}
+ rec.onerror=()=>{if(mounted.current)setError('Recording failed');stop()}
+ rec.start(1000);setClip(null);setRecording(true)
+ const started=performance.now();async function tick(){if(token!==generation.current||rec.state!=='recording')return;if(performance.now()-started>=120000){stop();return}try{if(frame.current)await composeFrame(canvas,frame.current)}catch{if(mounted.current)setError('Recording stopped: frame unavailable');stop();return}if(token===generation.current)timer.current=setTimeout(tick,83)}timer.current=setTimeout(tick,83)
+ }catch(e){stream.current?.getTracks().forEach(t=>t.stop());if(mounted.current)setError(e instanceof Error?e.message:'Recording failed')}finally{starting.current=false;if(mounted.current)setBusy(false)}}
+ return <><div className="pro-tools"><button disabled={!ready} onClick={()=>void snapshot()}><Camera size={15}/>Snapshot</button>{recording?<button className="record-active" onClick={stop}><Square size={14}/>Stop recording</button>:<button disabled={!ready||busy} onClick={()=>void start()}><Circle size={14}/>Record</button>}<button disabled={!clip||recording} onClick={()=>{if(clip)downloadBlob(clip,'visiontrack-recording.'+(clip.type.includes('mp4')?'mp4':'webm'))}}><Download size={15}/>Export</button><span className="pro-tool-divider"/><button aria-label="Zoom out" disabled={zoom<=1} onClick={()=>setZoom(Math.max(1,zoom-.25))}><Minus size={15}/></button><span>{Math.round(zoom*100)}%</span><button aria-label="Zoom in" disabled={zoom>=3} onClick={()=>setZoom(Math.min(3,zoom+.25))}><Plus size={15}/></button><button aria-label="Reset zoom" onClick={()=>setZoom(1)}><RotateCcw size={15}/></button><button onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await frame.current?.closest('.cinema')?.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}><Maximize size={15}/>Fullscreen</button></div>{error&&<p role="alert" className="detect-error">{error}</p>}<small className="pro-export-note">{recording?'● Recording annotated frames · maximum 2 minutes / approximately 100 MB':clip?'Recording ready to export · '+(clip.size/1048576).toFixed(1)+' MB':'Exports annotated sampled frames without audio, HUD or display zoom.'}</small></>
+}
