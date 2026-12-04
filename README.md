@@ -135,3 +135,7 @@ Video studios request clean inference frames and render synchronized SVG annotat
 ## Phase 11 — Ultimate workstation
 
 Grouped navigation, searchable workspace palette (Cmd/Ctrl+K), page-specific accents, compact glass panels, overview shortcuts, live system gauges and redesigned controls across all ten workspaces. Existing API and inference behavior remain unchanged. Visual acceptance on a running browser remains manual.
+
+## Phase 12 — AI Mission Control
+
+Overview now polls real retained analytics every five seconds, with manual refresh, event-sequence chart filters, object distribution, recent activity, system health and workspace shortcuts. Runtime counters and retained history are explicitly distinguished. No simulated FPS, active-track counts or detections are shown. Radar is decorative. Analytics failures retain the last snapshot with a warning. Browser acceptance remains manual.
