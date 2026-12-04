@@ -1,7 +1,8 @@
 import MultiStudio from './MultiStudio'
 import MissionControl from './MissionControl'
 import SettingsStudio from './SettingsStudio'
-import {readPreferences,savePreferences} from './preferences'
+import {readPreferences,savePreferences,themes} from './preferences'
+import type {CSSProperties} from 'react'
 import type {Preferences} from './preferences'
 import Analytics from './Analytics'
 import ZoneStudio from './ZoneStudio'
@@ -34,7 +35,7 @@ export default function App() {
   const [selected, setSelected] = useState('Overview')
   const [palette,setPalette]=useState(false)
   const [query,setQuery]=useState('')
-  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(v=>!v)}if(e.key==='Escape')setPalette(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[])
+  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(preferences.shortcuts&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(v=>!v)}if(preferences.shortcuts&&e.altKey&&e.key===','){e.preventDefault();setSelected('Settings');setPalette(false)}if(e.key==='Escape')setPalette(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[preferences.shortcuts])
   function navigate(title:string){setSelected(title);setPalette(false);setQuery('')}
   const [compact, setCompact] = useState(false)
   const [online, setOnline] = useState(false)
@@ -61,7 +62,9 @@ export default function App() {
   const pageIndex=sections.indexOf(page)
   const accents=['gold','cyan','cyan','violet','violet','cyan','violet','cyan','gold','cyan','gold']
   const groups=[{name:'COMMAND',items:sections.slice(0,1)},{name:'VISION WORKSPACES',items:sections.slice(1,5)},{name:'INTELLIGENCE',items:sections.slice(5,10)},{name:'PREFERENCES',items:sections.slice(10)}]
-  return <div className={`layout ${compact ? 'compact' : ''} ${preferences.motion?'':'no-motion'} ${preferences.density==='compact'?'dense':''}`}>
+  const theme=themes[preferences.theme]
+  const themeStyle={'--theme-ink':theme.ink,'--theme-panel':theme.panel,'--theme-accent':preferences.accent||theme.accent,'--theme-secondary':theme.secondary,'--theme-font':preferences.font==='mono'?'ui-monospace, monospace':'system-ui, sans-serif','--theme-scale':preferences.fontScale/100} as CSSProperties
+  return <div data-theme={preferences.theme} data-custom-accent={!!preferences.accent} style={themeStyle} className={`layout ${compact ? 'compact' : ''} ${preferences.motion?'':'no-motion'} ${preferences.density==='compact'?'dense':''}`}>
     <aside className="sidebar">
       <div className="brand"><span className="logo"><ScanEye size={25}/></span>{!compact && <span className="brand-text"><b>VISIONTRACK <em>AI</em></b><small>ULTIMATE WORKSTATION</small></span>}</div>
       
@@ -71,7 +74,7 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><button title="Toggle navigation" aria-label="Toggle navigation" onClick={() => setCompact(!compact)}><Menu size={20}/></button><span>Workspace</span><span>/</span><b>{selected}</b></div><div className="header-actions"><button className="command-trigger" onClick={()=>setPalette(true)}><Search size={15}/><span>Find workspace</span><kbd>⌘ K</kbd></button><span role="status" className={`connect ${online ? 'online' : 'offline'}`}><span className="dot"/>{online ? 'Backend connected' : 'Backend offline'}</span></div></header>
       <main key={selected} className={"content ultimate-page accent-"+accents[pageIndex]}>
-        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 18</span></div>
+        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 19</span></div>
         {selected === 'Overview' ? <MissionControl dashboard={dashboard} hardware={hardware} online={online} navigate={navigate}/> : selected === 'Multi-Camera' ? <MultiStudio/> : selected === 'Settings' ? <SettingsStudio value={preferences} onChange={updatePreferences}/> : selected === 'Analytics' ? <Analytics key="analytics"/> : selected === 'Detection History' ? <Analytics key="history" history/> : selected === 'Zone Intelligence' ? <ZoneStudio/> : selected === 'Tracking Lab' ? <TrackingLab/> : selected === 'Live Studio' ? <VideoStudio key="camera" camera/> : selected === 'Video Intelligence' ? <VideoStudio key="file" camera={false}/> : selected === 'Model Playground' ? <PerformanceLab/> : selected === 'System Monitor' ? <div className="system-grid">{[{label:'CPU utilization',value:hardware?.cpu_percent,icon:Cpu},{label:'Memory utilization',value:hardware?.memory_percent,icon:HardDrive}].map(({label,value,icon:Icon})=><section className="panel gauge-panel" key={label}><Icon size={24}/><h2>{label}</h2><div className="gauge" style={{background:'conic-gradient(var(--accent) '+(value??0)+'%, #232b39 0)'}}><strong>{value===undefined?'—':value.toFixed(1)+'%'}</strong></div><small>Live host telemetry · 5 second refresh</small></section>)}<section className="panel"><h2>Host configuration</h2>{[['Platform',hardware?.platform],['Architecture',hardware?.architecture],['Installed RAM',hardware?hardware.memory_total_gb+' GB':undefined],['Acceleration',hardware?.acceleration],['Engine',dashboard?.engine_status]].map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><b>{v??'Unavailable'}</b></div>)}</section></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
         <footer>VISIONTRACK AI · CODEALPHA INTERNSHIP · TASK 04</footer>
       </main>

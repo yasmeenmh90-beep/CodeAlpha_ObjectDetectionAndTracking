@@ -9,3 +9,5 @@ import './ultimate.css'
 import './mission.css'
 
 import './studio.css'
+
+import './theme.css'
