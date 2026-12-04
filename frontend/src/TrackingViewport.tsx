@@ -8,7 +8,7 @@ const palette=['#ff526b','#36d8ff','#a8ef57','#ffcc46','#a78bfa','#ff914d','#4af
 export default function TrackingViewport({result,fps,running,tracking=true,zone,zoneConfig,draft=[],drawing=false,addPoint}:{result:VisualResult|null;fps:number;running:boolean;tracking?:boolean;zone?:Zone;zoneConfig?:Config;draft?:Point[];drawing?:boolean;addPoint?:(p:Point)=>void}){
  const [boxes,setBoxes]=useState(true),[labels,setLabels]=useState(true),[ids,setIds]=useState(true),[scores,setScores]=useState(true),[trails,setTrails]=useState(true),[hud,setHud]=useState(true),[glow,setGlow]=useState(true)
  const frame=useRef<HTMLDivElement>(null)
- const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(true),[search,setSearch]=useState('')
+ const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(!zoneConfig),[search,setSearch]=useState('')
  const [selected,setSelected]=useState<string|null>(null),[classFilter,setClassFilter]=useState('all')
  const [mode,setMode]=useState('all')
  const w=result?.width??640,h=result?.height??480
@@ -18,7 +18,7 @@ export default function TrackingViewport({result,fps,running,tracking=true,zone,
  const focused=visible.find(o=>o.id===selected)
  const counts=visible.reduce<Record<string,number>>((a,o)=>{a[o.label]=(a[o.label]??0)+1;return a},{})
  const font=Math.max(9,w/65)
- return <section className="cinema"><div className="cinema-toolbar"><span className="cinema-title">{tracking?"MOTION TRACKING":"OBJECT DETECTION"} <small>{tracking?"IDENTITY & TRAJECTORIES":"CLASSIFICATION & CONFIDENCE"}</small></span><span className="cinema-status">{running?'● PROCESSING':'○ STANDBY'}</span></div><div className="pro-viewport"><div ref={frame} className="cinema-frame" style={{aspectRatio:w+'/'+h,transform:`scale(${zoom})`}}>
+ return <section className="cinema"><div className="cinema-toolbar"><span className="cinema-title">{zoneConfig?"SPATIAL SURVEILLANCE":tracking?"MOTION TRACKING":"OBJECT DETECTION"} <small>{tracking?"IDENTITY & TRAJECTORIES":"CLASSIFICATION & CONFIDENCE"}</small></span><span className="cinema-status">{running?'● PROCESSING':'○ STANDBY'}</span></div><div className="pro-viewport"><div ref={frame} className="cinema-frame" style={{aspectRatio:w+'/'+h,transform:`scale(${zoom})`}}>
  {result?<><img src={result.annotated_image} alt="Latest inference frame"/>{result.clean_frame&&<svg viewBox={`0 0 ${w} ${h}`} className="cinema-overlay" aria-label="Object tracking annotations">
  {visible.map((o,i)=>{const [x,y,x2,y2]=o.bbox;const color=o.color??palette[i%palette.length];const title=[labels?o.label:'',ids&&o.id?'ID '+o.id:'',scores&&o.confidence!==undefined?Math.round(o.confidence*100)+'%':''].filter(Boolean).join(' · ');const ty=Math.max(font+4,y);const points=o.trajectory?.map(p=>p.join(',')).join(' ');return <g key={o.id??i} opacity={focused&&o.id!==selected?0.35:1}>
  {trails&&points&&<>{glow&&<polyline points={points} fill="none" stroke={color} strokeWidth={8} opacity=".18" strokeLinejoin="round"/>}{o.trajectory?.slice(1).map((p,j)=><line key={j} x1={o.trajectory![j][0]} y1={o.trajectory![j][1]} x2={p[0]} y2={p[1]} stroke={color} strokeWidth={focused?.id===o.id?3:2} strokeLinecap="round" opacity={.15+.85*(j+1)/Math.max(1,o.trajectory!.length-1)}/>)}</>}
