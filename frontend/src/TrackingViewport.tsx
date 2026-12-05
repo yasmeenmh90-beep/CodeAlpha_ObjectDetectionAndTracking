@@ -5,10 +5,10 @@ import type {Track,Zone} from './zoneAnalytics'
 type ObjectInfo=Track & {duration_s?:number;pixel_speed?:number|null;direction?:string;journey?:{elapsed_s:number;x:number;y:number}[];confidence?:number;trajectory?:number[][];color?:string}
 export type VisualResult={objects?:ObjectInfo[];annotated_image:string;count:number;latency_ms:number;width?:number;height?:number;clean_frame?:boolean}
 const palette=['#ff526b','#36d8ff','#a8ef57','#ffcc46','#a78bfa','#ff914d','#4af5b8']
-export default function TrackingViewport({result,fps,running,tracking=true,zone,zoneConfig,draft=[],drawing=false,addPoint}:{result:VisualResult|null;fps:number;running:boolean;tracking?:boolean;zone?:Zone;zoneConfig?:Config;draft?:Point[];drawing?:boolean;addPoint?:(p:Point)=>void}){
- const [boxes,setBoxes]=useState(true),[labels,setLabels]=useState(true),[ids,setIds]=useState(true),[scores,setScores]=useState(true),[trails,setTrails]=useState(true),[hud,setHud]=useState(true),[glow,setGlow]=useState(true)
+export default function TrackingViewport({result,fps,running,tracking=true,compact=false,zone,zoneConfig,draft=[],drawing=false,addPoint}:{result:VisualResult|null;fps:number;running:boolean;tracking?:boolean;compact?:boolean;zone?:Zone;zoneConfig?:Config;draft?:Point[];drawing?:boolean;addPoint?:(p:Point)=>void}){
+ const [boxes,setBoxes]=useState(true),[labels,setLabels]=useState(true),[ids,setIds]=useState(true),[scores,setScores]=useState(true),[trails,setTrails]=useState(true),[hud,setHud]=useState(!compact),[glow,setGlow]=useState(true)
  const frame=useRef<HTMLDivElement>(null)
- const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(!zoneConfig),[search,setSearch]=useState('')
+ const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(!zoneConfig&&!compact),[search,setSearch]=useState('')
  const [selected,setSelected]=useState<string|null>(null),[classFilter,setClassFilter]=useState('all')
  const [mode,setMode]=useState('all')
  const w=result?.width??640,h=result?.height??480
