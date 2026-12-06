@@ -1,0 +1,76 @@
+/* Phase 30 — UI polish across studios + appearance settings */
+
+/* Header always above sticky page toolbars */
+.layout .topbar{z-index:30}
+/* Zone Intelligence: toolbar and side panel used to slide under the sticky header */
+.zone24-layout .zone23-controls{top:64px;z-index:6;box-shadow:0 8px 18px #0006}
+.zone22-layout .zone-pro{top:72px;max-height:calc(100vh - 90px)}
+
+/* Buttons */
+.layout .secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.layout .detect-button{align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.layout[data-theme] .detect-button:disabled,.layout .detect-button:disabled{background:#1a202c;color:#667185;box-shadow:none;opacity:1;border:1px solid #2a3344;cursor:not-allowed;filter:none}
+.layout .secondary-button:disabled{opacity:.42;cursor:not-allowed;filter:none}
+.layout[data-theme] .detect-button.stop:not(:disabled){background:linear-gradient(115deg,#ff9b9b,#e0566a);color:#1a070b;box-shadow:0 3px 12px #e0566a30}
+.layout .detect-button svg,.layout .secondary-button svg{flex:none}
+
+/* Native file inputs (Model Playground, Zones, Multi-Camera) */
+.layout input[type=file]{font-size:12px;color:var(--muted,#9ca9bd);max-width:100%}
+.layout input[type=file]::file-selector-button{font:inherit;font-weight:600;margin-right:10px;padding:7px 12px;border-radius:7px;border:1px solid #46516a;background:#202635;color:#e1e8f5;cursor:pointer;transition:filter .15s}
+.layout input[type=file]::file-selector-button:hover{filter:brightness(1.2)}
+.layout input[type=file]:disabled::file-selector-button{opacity:.45;cursor:not-allowed}
+
+/* Custom video picker used by studio decks */
+.file30{display:inline-flex;align-items:center;gap:10px;min-width:0;max-width:100%;cursor:pointer}
+.file30 input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file30-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:7px;border:1px solid color-mix(in srgb,var(--theme-accent,#e2bd77) 55%,transparent);color:var(--theme-accent,#e2bd77);background:color-mix(in srgb,var(--theme-accent,#e2bd77) 10%,transparent);font-size:12px;font-weight:600;white-space:nowrap}
+.file30:hover .file30-btn{background:color-mix(in srgb,var(--theme-accent,#e2bd77) 18%,transparent)}
+.file30:focus-within .file30-btn{outline:2px solid var(--theme-accent,#e2bd77);outline-offset:2px}
+.file30-name{font-size:12px;color:#c6cedb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file30.disabled{opacity:.5;cursor:not-allowed}
+
+/* Control deck for Live Studio / Video Intelligence / Tracking Lab */
+.deck30{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px;align-items:stretch;padding:14px;margin-bottom:14px;border:1px solid var(--line,#283143);border-radius:12px;background:linear-gradient(145deg,#ffffff05,transparent)}
+.deck30-controls{display:grid;gap:12px;align-content:start;min-width:0}
+.deck30-controls .confidence{margin:0}
+.deck30-controls select{max-width:260px}
+.deck30-source-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}
+.deck30-state{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid var(--line,#283143);color:#9ca9bd;white-space:nowrap}
+.deck30-state::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.deck30-state.ready{color:#7dd3fc;border-color:#7dd3fc44}
+.deck30-state.live{color:#4ade80;border-color:#4ade8044}
+.deck30-actions{display:flex;flex-wrap:wrap;gap:8px}
+.deck30-hint{font-size:11px;color:var(--muted,#9ca9bd)}
+.deck30-source{position:relative;margin:0!important;display:grid;min-height:150px;border-radius:10px;overflow:hidden;border:1px solid var(--line,#283143);background:repeating-linear-gradient(45deg,#ffffff03 0 10px,transparent 10px 20px),#090c13}
+.pro-studio .deck30-source video{width:100%;height:100%;max-height:200px;margin:0;object-fit:contain;border-radius:0;background:#05070b}
+.deck30-source:not(.is-ready) video{opacity:0;position:absolute;inset:0}
+.deck30-empty{display:grid;place-items:center;align-content:center;gap:8px;color:#6f7a8e;font-size:12px;text-align:center;padding:16px}
+.layout:fullscreen .deck30,.panel:fullscreen .deck30{grid-template-columns:minmax(0,1fr) 260px}
+
+/* Studio standby viewport */
+.cinema-empty{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--theme-accent,#e2bd77) 6%,transparent),transparent 65%);letter-spacing:.02em}
+
+/* Model Playground / tables */
+.history-table td.empty30{text-align:center;padding:26px 12px;color:var(--muted,#9ca9bd);font-size:12px}
+
+/* Analytics: avoid large dead area under short charts */
+.analytics25 .mission-grid{align-items:start}
+
+/* Zone panel bare buttons */
+.zone-pro button:not([class]){border:1px solid #46516a;background:#1c2230;color:#e1e8f5;border-radius:7px;padding:7px 10px;cursor:pointer}
+.zone-pro button:not([class]):disabled{opacity:.4;cursor:not-allowed}
+
+/* Appearance: corner style */
+.layout[data-radius=sharp] :is(.panel,.card,.cinema,.deck30,.deck30-source,.workspace21-hero,.workspace21-kpis>div,.workspace21-charts article,.s30-presets button,.s30-preview,.s30-layer,.s30-keys>div,.s30-system>div,.s30-storage,.theme-gallery button,.command-dialog){border-radius:3px!important}
+.layout[data-radius=sharp] :is(.detect-button,.secondary-button,.file30-btn,.s30-seg,.s30-seg button,input,select,.nav-item){border-radius:3px!important}
+.layout[data-radius=soft] :is(.panel,.card,.cinema,.deck30,.workspace21-hero,.s30-presets button,.s30-preview,.theme-gallery button,.command-dialog){border-radius:22px!important}
+.layout[data-radius=soft] :is(.detect-button,.secondary-button,.file30-btn,.nav-item){border-radius:12px!important}
+
+/* Appearance: enhanced contrast */
+.layout[data-contrast=true]{--muted:#d0d7e4;--line:#4b5874}
+.layout[data-contrast=true] :is(.panel,.card,.cinema,.topbar,.sidebar){border-color:#4b5874!important}
+.layout[data-contrast=true] :is(.subtitle,.setting-row,.history-table td,.card small,.pro-export-note,.cinema-empty,.nav-label,.nav-item,.deck30-hint,.s30-row-text small){color:#dde3ee!important}
+.layout[data-contrast=true] .panel p:not([class]):not([role]){color:#dde3ee}
+
+@media(max-width:900px){.deck30{grid-template-columns:1fr}.zone24-layout .zone23-controls{top:0}}
+@media(max-width:1100px){.zone22-layout .zone-pro{top:auto}}

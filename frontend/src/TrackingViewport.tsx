@@ -1,17 +1,19 @@
 import {useState,useRef} from 'react'
 import type {ReactNode} from 'react'
 import StudioTools from './StudioTools'
+import {readPreferences} from './preferences'
 import type {Config,Point} from './zonePro'
 import type {Track,Zone} from './zoneAnalytics'
 type ObjectInfo=Track & {duration_s?:number;pixel_speed?:number|null;direction?:string;journey?:{elapsed_s:number;x:number;y:number}[];confidence?:number;trajectory?:number[][];color?:string}
 export type VisualResult={objects?:ObjectInfo[];annotated_image:string;count:number;latency_ms:number;width?:number;height?:number;clean_frame?:boolean}
 const palette=['#ff526b','#36d8ff','#a8ef57','#ffcc46','#a78bfa','#ff914d','#4af5b8']
 export default function TrackingViewport({result,fps,running,tracking=true,compact=false,compactControls,zone,zoneConfig,draft=[],drawing=false,addPoint}:{result:VisualResult|null;fps:number;running:boolean;tracking?:boolean;compact?:boolean;compactControls?:ReactNode;zone?:Zone;zoneConfig?:Config;draft?:Point[];drawing?:boolean;addPoint?:(p:Point)=>void}){
- const [boxes,setBoxes]=useState(true),[labels,setLabels]=useState(true),[ids,setIds]=useState(true),[scores,setScores]=useState(true),[trails,setTrails]=useState(true),[hud,setHud]=useState(!compact),[glow,setGlow]=useState(true)
+ const [prefs]=useState(readPreferences),ov=prefs.overlay
+ const [boxes,setBoxes]=useState(ov.boxes),[labels,setLabels]=useState(ov.labels),[ids,setIds]=useState(ov.ids),[scores,setScores]=useState(ov.scores),[trails,setTrails]=useState(ov.trails),[hud,setHud]=useState(!compact&&ov.hud),[glow,setGlow]=useState(ov.glow)
  const frame=useRef<HTMLDivElement>(null)
- const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(!zoneConfig&&!compact),[search,setSearch]=useState('')
+ const [zoom,setZoom]=useState(1),[inspector,setInspector]=useState(!zoneConfig&&!compact&&prefs.inspector),[search,setSearch]=useState('')
  const [selected,setSelected]=useState<string|null>(null),[classFilter,setClassFilter]=useState('all')
- const [mode,setMode]=useState('all')
+ const [mode,setMode]=useState<string>(ov.mode)
  const w=result?.width??640,h=result?.height??480
  const objects=(result?.objects??[]).filter(o=>mode==='all'||(mode==='people'?o.label==='person':['car','truck','bus','motorcycle','bicycle'].includes(o.label)))
  const classes=Array.from(new Set(objects.map(o=>o.label))).sort()
