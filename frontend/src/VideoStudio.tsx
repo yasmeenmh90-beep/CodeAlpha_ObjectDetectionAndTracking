@@ -123,6 +123,28 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
      </div>
      <small className="vi33-legend">Bars mark sampled frames by {tracking?'visible track':'object'} count{running?'':' · click a bar to jump there'}</small>
      </div>
+ if(compact){
+  const empty=<div className="live32-empty mc38-empty"><div className="live32-reticle">{camera?<Camera size={24}/>:<FileVideo size={24}/>}</div><b>{running?'Waiting for the first frame…':ready?'Source ready':camera?'Camera is off':'No video loaded'}</b>{!ready&&(camera?<button className="detect-button" onClick={()=>void openCamera()}><Camera size={14}/>Enable camera</button>:filePicker)}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={13}/>Start tracking</button>}</div>
+  return <div className="mc38-studio">
+   <TrackingViewport compact tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty}/>
+   <div className="mc38-controls">
+    <div className="mc38-source">{camera?<button className="secondary-button" disabled={running||ready} onClick={()=>void openCamera()}><Camera size={13}/>{ready?'Camera on':'Enable'}</button>:filePicker}</div>
+    <div className="mc38-actions">
+     <button className="detect-button" disabled={!ready||running} onClick={()=>void start()} aria-label="Start tracking" title="Start tracking"><Play size={13}/>Start</button>
+     <button className="detect-button stop" disabled={!running} onClick={stop} aria-label="Stop tracking" title="Stop tracking"><Square size={12}/>Stop</button>
+     {camera&&<button className="secondary-button" disabled={!ready&&!running} onClick={releaseCamera} aria-label="Release camera" title="Release camera"><Power size={13}/></button>}
+    </div>
+   </div>
+   {!camera&&<div className="mc38-transport">{transportEl}</div>}
+   {error&&<p role="alert" className="detect-error">{error}</p>}
+   <details className="mc38-details"><summary>Channel settings</summary>
+    <div className="mc38-settings">{tracking&&algorithmSelect}{confidenceSlider}</div>
+    <button className="secondary-button" aria-expanded={preview} onClick={()=>setPreview(x=>!x)}><Film size={13}/>{preview?'Hide source preview':'Show source preview'}</button>
+    {sourceEl}
+    <WorkspaceMetrics tracking={tracking} samples={samples} seen={seen.length}/>
+   </details>
+  </div>
+ }
  if(zones){
   const hasDrawing=config.regions.length>0||!!config.line
   const zsteps=[{label:camera?'Enable camera':'Choose or drop a video',done:ready},{label:'Process a frame, then stop',done:!!result},{label:'Draw zones or a counting line',done:hasDrawing},{label:'Start detection to count',done:running&&hasDrawing}]
