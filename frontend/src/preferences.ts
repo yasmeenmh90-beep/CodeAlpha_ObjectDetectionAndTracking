@@ -9,7 +9,7 @@ export const themes={
 export type Theme=keyof typeof themes
 
 /** Workspaces that can be chosen as the startup page. Must match section titles in App.tsx. */
-export const startPages=['Overview','Live Studio','Video Intelligence','Tracking Lab','Zone Intelligence','Analytics','Model Playground','System Monitor','Detection History','Multi-Camera','Settings'] as const
+export const startPages=['Overview','Detection Studio','Tracking Lab','Zone Intelligence','Analytics','Model Playground','System Monitor','Detection History','Multi-Camera','Settings'] as const
 export type StartPage=typeof startPages[number]
 export const refreshOptions=[2,5,10,30] as const
 export const speedOptions=[.25,.5,1,1.5,2] as const
@@ -47,7 +47,8 @@ export function normalizePreferences(raw:unknown):Preferences{
   radius:pick(p.radius,['sharp','rounded','soft'] as const,'rounded'),
   contrast:bool(p.contrast,false),
   motion:bool(p.motion,true),
-  startPage:pick(p.startPage,startPages,'Overview'),
+  // 'Live Studio' and 'Video Intelligence' were merged into 'Detection Studio' (Phase 36).
+  startPage:pick(p.startPage==='Live Studio'||p.startPage==='Video Intelligence'?'Detection Studio':p.startPage,startPages,'Overview'),
   navCollapsed:bool(p.navCollapsed,false),
   refreshSeconds:pick(p.refreshSeconds,refreshOptions as readonly number[],5),
   shortcuts:bool(p.shortcuts,true),

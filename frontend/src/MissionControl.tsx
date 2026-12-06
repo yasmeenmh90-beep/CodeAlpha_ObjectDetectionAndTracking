@@ -55,7 +55,7 @@ export default function MissionControl({dashboard,hardware,online,navigate}:{das
     <small className="section-kicker">VISIONTRACK / OBJECT DETECTION COMMAND</small>
     <h2>See every object.<br/><span>Track every frame.</span></h2>
     <p>YOLO detection, multi-object tracking and zone analytics running on your own machine. Everything below comes from the live backend and stored inference history.</p>
-    <div className="ov31-cta"><button className="detect-button" onClick={()=>navigate('Live Studio')}><Camera size={15}/>Launch live studio</button><button className="secondary-button" onClick={()=>navigate('Video Intelligence')}><Video size={14}/>Analyze a video</button><button className="secondary-button" onClick={()=>navigate('Tracking Lab')}><Radar size={14}/>Tracking lab</button></div>
+    <div className="ov31-cta"><button className="detect-button" onClick={()=>navigate('Live Studio')}><Camera size={15}/>Start webcam detection</button><button className="secondary-button" onClick={()=>navigate('Video Intelligence')}><Video size={14}/>Analyze a video</button><button className="secondary-button" onClick={()=>navigate('Tracking Lab')}><Radar size={14}/>Tracking lab</button></div>
     <div className="ov31-status"><span className={online?'ok':'bad'}><i/>{online?'API connected':'API offline'}</span><span className={ready?'ok':dashboard?'warn':''}><ShieldCheck size={13}/>{ready?'Model loaded':dashboard?'Model not loaded':'Model unknown'}</span><span className={error?'warn':data?'ok':''}><Database size={13}/>{error?'Analytics degraded':data?'Analytics connected':'Analytics pending'}</span></div>
    </div>
    <figure className="ov31-viewfinder">
@@ -128,7 +128,7 @@ export default function MissionControl({dashboard,hardware,online,navigate}:{das
 
    {/* Workspaces */}
    <section className="panel ov31-span2 ov31-launch"><div className="panel-head"><div><small>PIPELINES</small><h2>Detection workspaces</h2></div><ScanEye size={20}/></div>
-    <div className="ov31-launch-grid">{[{name:'Live Studio',icon:Camera,desc:'Webcam detection, frame by frame'},{name:'Video Intelligence',icon:Video,desc:'Sampled-frame detection on local video'},{name:'Tracking Lab',icon:Radar,desc:'Persistent IDs with ByteTrack / Deep SORT'},{name:'Zone Intelligence',icon:CircleDot,desc:'Polygons, line crossing and occupancy'},{name:'Multi-Camera',icon:Layers,desc:'Several sources with alert rules'},{name:'Model Playground',icon:Zap,desc:'Benchmark models, devices and sizes'}].map(({name,icon:Icon,desc})=><button key={name} onClick={()=>navigate(name)}><span className="ov31-launch-icon"><Icon size={18}/></span><span><b>{name}</b><small>{desc}</small></span><ChevronRight size={14}/></button>)}</div></section>
+    <div className="ov31-launch-grid">{[{name:'Detection Studio',icon:ScanEye,desc:'Webcam or video file, frame by frame'},{name:'Tracking Lab',icon:Radar,desc:'Persistent IDs with ByteTrack / Deep SORT'},{name:'Zone Intelligence',icon:CircleDot,desc:'Polygons, line crossing and occupancy'},{name:'Multi-Camera',icon:Layers,desc:'Several sources with alert rules'},{name:'Model Playground',icon:Zap,desc:'Benchmark models, devices and sizes'},{name:'Detection History',icon:Database,desc:'Stored inference events and CSV export'}].map(({name,icon:Icon,desc})=><button key={name} onClick={()=>navigate(name)}><span className="ov31-launch-icon"><Icon size={18}/></span><span><b>{name}</b><small>{desc}</small></span><ChevronRight size={14}/></button>)}</div></section>
   </div>
  </div>
 }
