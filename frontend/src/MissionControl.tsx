@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
-import type {LucideIcon} from 'lucide-react'
-import {Activity,ScanEye,Radar,Cpu,Database,Clock,Camera,Video,CircleDot,ChevronRight,RefreshCw,ShieldCheck,User,Car,Bus,Truck,Bike,TrafficCone,Dog,Cat,Bird,Smartphone,Laptop,Package,Boxes,Gauge,Crosshair,Zap,Layers} from 'lucide-react'
+import {Activity,ScanEye,Radar,Cpu,Database,Clock,Camera,Video,CircleDot,ChevronRight,RefreshCw,ShieldCheck,Boxes,Gauge,Crosshair,Zap,Layers} from 'lucide-react'
 import {readPreferences} from './preferences'
+import {iconFor,latencyTone} from './classIcons'
 import {distribution,eventSeries,latencyStats,frameDensity,topLabels} from './missionMetrics'
 import type {MissionEvent} from './missionMetrics'
 type Summary={frames:number;observations:number;average_latency_ms:number;labels:Record<string,number>;recent:MissionEvent[]}
@@ -9,9 +9,6 @@ type Dashboard={total_detections:number;processed_frames:number;sessions:number;
 type Hardware={cpu_percent:number;memory_percent:number;memory_total_gb:number;platform:string;architecture:string;acceleration:string}
 
 const colors=['#e2bd77','#42d8ef','#b39aff','#63d9a6','#fa8d9e','#f5a76c']
-const ICONS:Record<string,LucideIcon>={person:User,car:Car,bus:Bus,truck:Truck,bicycle:Bike,motorcycle:Bike,'traffic light':TrafficCone,'stop sign':TrafficCone,dog:Dog,cat:Cat,bird:Bird,horse:Dog,'cell phone':Smartphone,laptop:Laptop,tv:Laptop,backpack:Package,handbag:Package,suitcase:Package}
-const iconFor=(label:string)=>ICONS[label]??Boxes
-const latencyTone=(ms:number)=>ms<60?'fast':ms<150?'ok':'slow'
 // Fixed layout slots for the hero viewfinder: [x, y, w, h] at 100% share.
 const SLOTS=[[54,58,118,176],[214,104,150,96],[396,80,96,138]]
 
