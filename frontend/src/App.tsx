@@ -16,7 +16,7 @@ import ZoneStudio from './ZoneStudio'
 import TrackingLab from './TrackingLab'
 import PerformanceLab from './PerformanceLab'
 import { useEffect, useState } from 'react'
-import { Search, ChevronRight, Command, X, Activity, BarChart3, Camera, CircleDot, Cpu, Database, LayoutDashboard, Menu, Radar, ScanEye, Settings2, SlidersHorizontal, HardDrive } from 'lucide-react'
+import { Search, ChevronRight, Command, X, BarChart3, Camera, CircleDot, Cpu, Database, LayoutDashboard, Menu, Radar, ScanEye, Settings2, Gauge } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 type Dashboard = { total_detections: number; active_tracks: number | null; processed_frames: number; fps: number | null; sessions: number; engine_status: string }
@@ -27,8 +27,7 @@ const sections: { title: string; icon: LucideIcon; description: string }[] = [
   { title: 'Tracking Lab', icon: Radar, description: 'Persistent tracking IDs and trajectories' },
   { title: 'Zone Intelligence', icon: CircleDot, description: 'Region-of-interest analytics and crossing counts' },
   { title: 'Analytics', icon: BarChart3, description: 'Stored object statistics and trends' },
-  { title: 'Model Playground', icon: SlidersHorizontal, description: 'YOLO image detection and confidence controls' },
-  { title: 'System Monitor', icon: Activity, description: 'Live host resource telemetry' },
+  { title: 'Performance Lab', icon: Gauge, description: 'Model benchmarks and live host telemetry' },
   { title: 'Detection History', icon: Database, description: 'Stored inference events and CSV export' },
   { title: 'Multi-Camera', icon: Camera, description: 'Independent sources and smart alerts' },
   { title: 'Settings', icon: Settings2, description: 'Workspace appearance and inference defaults' },
@@ -43,7 +42,7 @@ export default function App() {
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(preferences.shortcuts&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(v=>!v)}if(preferences.shortcuts&&e.altKey&&e.key===','){e.preventDefault();setSelected('Settings');setPalette(false)}if(e.key==='Escape')setPalette(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[preferences.shortcuts])
   // Old page names still work (Overview buttons, saved links, muscle memory) and open the right source.
   const [detectionSource,setDetectionSource]=useState<'camera'|'file'>('camera')
-  function navigate(title:string){const alias=title==='Live Studio'?'camera':title==='Video Intelligence'?'file':null;if(alias)setDetectionSource(alias);setSelected(alias?'Detection Studio':title);setPalette(false);setQuery('')}
+  function navigate(title:string){const alias=title==='Live Studio'?'camera':title==='Video Intelligence'?'file':null;if(alias)setDetectionSource(alias);setSelected(alias?'Detection Studio':title==='Model Playground'||title==='System Monitor'?'Performance Lab':title);setPalette(false);setQuery('')}
   const [compact, setCompact] = useState(()=>preferences.navCollapsed)
   const [online, setOnline] = useState(false)
   const refreshMs=preferences.refreshSeconds*1000
@@ -70,7 +69,7 @@ export default function App() {
   const PageIcon = page.icon
   const pageIndex=sections.indexOf(page)
   const accents=['gold','cyan','cyan','violet','violet','cyan','violet','cyan','gold','cyan','gold']
-  const groups=[{name:'COMMAND',items:sections.slice(0,1)},{name:'VISION WORKSPACES',items:sections.slice(1,4)},{name:'INTELLIGENCE',items:sections.slice(4,9)},{name:'PREFERENCES',items:sections.slice(9)}]
+  const groups=[{name:'COMMAND',items:sections.slice(0,1)},{name:'VISION WORKSPACES',items:sections.slice(1,4)},{name:'INTELLIGENCE',items:sections.slice(4,8)},{name:'PREFERENCES',items:sections.slice(8)}]
   const theme=themes[preferences.theme]
   const themeStyle={'--theme-ink':theme.ink,'--theme-panel':theme.panel,'--theme-accent':preferences.accent||theme.accent,'--theme-secondary':theme.secondary,'--theme-font':preferences.font==='mono'?'ui-monospace, monospace':'system-ui, sans-serif','--theme-scale':preferences.fontScale/100} as CSSProperties
   return <div data-theme={preferences.theme} data-custom-accent={!!preferences.accent} style={themeStyle} data-radius={preferences.radius} data-contrast={preferences.contrast} className={`layout ${compact ? 'compact' : ''} ${preferences.motion?'':'no-motion'} ${preferences.density==='compact'?'dense':''}`}>
@@ -83,8 +82,8 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><button title="Toggle navigation" aria-label="Toggle navigation" onClick={() => setCompact(!compact)}><Menu size={20}/></button><span>Workspace</span><span>/</span><b>{selected}</b></div><div className="header-actions"><button className="command-trigger" onClick={()=>setPalette(true)}><Search size={15}/><span>Find workspace</span><kbd>⌘ K</kbd></button><span role="status" className={`connect ${online ? 'online' : 'offline'}`}><span className="dot"/>{online ? 'Backend connected' : 'Backend offline'}</span></div></header>
       <main key={selected} className={"content ultimate-page accent-"+accents[pageIndex]}>
-        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 38</span></div>
-        {selected === 'Overview' ? <MissionControl dashboard={dashboard} hardware={hardware} online={online} navigate={navigate}/> : selected === 'Multi-Camera' ? <MultiStudio/> : selected === 'Settings' ? <SettingsStudio value={preferences} onChange={updatePreferences} online={online} dashboard={dashboard} hardware={hardware} navigate={navigate}/> : selected === 'Analytics' ? <Analytics key="analytics"/> : selected === 'Detection History' ? <Analytics key="history" history/> : selected === 'Zone Intelligence' ? <ZoneStudio/> : selected === 'Tracking Lab' ? <TrackingLab/> : selected === 'Detection Studio' ? <DetectionStudio key={detectionSource} initialSource={detectionSource}/> : selected === 'Model Playground' ? <PerformanceLab/> : selected === 'System Monitor' ? <div className="system-grid">{[{label:'CPU utilization',value:hardware?.cpu_percent,icon:Cpu},{label:'Memory utilization',value:hardware?.memory_percent,icon:HardDrive}].map(({label,value,icon:Icon})=><section className="panel gauge-panel" key={label}><Icon size={24}/><h2>{label}</h2><div className="gauge" style={{background:'conic-gradient(var(--accent) '+(value??0)+'%, #232b39 0)'}}><strong>{value===undefined?'—':value.toFixed(1)+'%'}</strong></div><small>Live host telemetry · {preferences.refreshSeconds} second refresh</small></section>)}<section className="panel"><h2>Host configuration</h2>{[['Platform',hardware?.platform],['Architecture',hardware?.architecture],['Installed RAM',hardware?hardware.memory_total_gb+' GB':undefined],['Acceleration',hardware?.acceleration],['Engine',dashboard?.engine_status]].map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><b>{v??'Unavailable'}</b></div>)}</section></div> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
+        <div className="page-heading"><div className="page-symbol"><PageIcon size={25}/></div><div><div className="eyebrow">WORKSPACE / {String(pageIndex+1).padStart(2,'0')}</div><h1>{selected}</h1><p className="subtitle">{page.description}</p></div><span className="edition-mark">ULTIMATE / 39</span></div>
+        {selected === 'Overview' ? <MissionControl dashboard={dashboard} hardware={hardware} online={online} navigate={navigate}/> : selected === 'Multi-Camera' ? <MultiStudio/> : selected === 'Settings' ? <SettingsStudio value={preferences} onChange={updatePreferences} online={online} dashboard={dashboard} hardware={hardware} navigate={navigate}/> : selected === 'Analytics' ? <Analytics key="analytics"/> : selected === 'Detection History' ? <Analytics key="history" history/> : selected === 'Zone Intelligence' ? <ZoneStudio/> : selected === 'Tracking Lab' ? <TrackingLab/> : selected === 'Detection Studio' ? <DetectionStudio key={detectionSource} initialSource={detectionSource}/> : selected === 'Performance Lab' ? <PerformanceLab hardware={hardware} dashboard={dashboard} online={online} refreshSeconds={preferences.refreshSeconds}/> : <section className="panel placeholder"><PageIcon size={48} className="gold"/><h2>{selected}</h2><p>{page.description}. This feature is not yet implemented.</p><span className="tag">UPCOMING PHASE</span></section>}
         <footer>VISIONTRACK AI · CODEALPHA INTERNSHIP · TASK 04</footer>
       </main>
     </div>
