@@ -10,7 +10,7 @@ import ZoneProPanel from './ZoneProPanel'
 import {ZoneProCounter,loadConfig} from './zonePro'
 import type {Config,Point,Snapshot} from './zonePro'
 import { useEffect, useRef, useState } from 'react'
-import {Camera,Check,Film,Maximize,Play,Pause,Power,Square,Upload,ScanEye,FileVideo} from 'lucide-react'
+import {Camera,Check,Film,Maximize,Play,Pause,Power,Square,Upload,ScanEye,FileVideo,MapPinned} from 'lucide-react'
 import LiveTelemetry from './LiveTelemetry'
 import TrackRoster from './TrackRoster'
 type Result = VisualResult
@@ -107,11 +107,45 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const togglePause=async()=>{const v=video.current;if(!v)return;if(pausedRef.current){try{await v.play();pausedRef.current=false;setPaused(false)}catch{setError('Playback failed')}}else{pausedRef.current=true;setPaused(true);v.pause();setFps(0)}}
  const seek=(t:number)=>{if(video.current&&!running){video.current.currentTime=t;setPosition(t);setResult(null)}}
  const acceptDrop=(e:React.DragEvent)=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files?.[0];if(!f||running)return;if(!f.type.startsWith('video/')){setError('Drop a video file (MP4, WebM, MOV)');return}setFileName(f.name);load(f)}
+ const mmss=(t:number)=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
+ const progress=duration?Math.min(100,position/duration*100):0
+ const maxMark=Math.max(1,...marks.map(m=>m.count))
+ const busiest=marks.reduce<{t:number;count:number}|null>((b,m)=>!b||m.count>b.count?m:b,null)
+ const transportEl=<div className="vi33-transport-wrap">
+     <div className="vi33-transport">
+      <button className="secondary-button" disabled={!running} onClick={()=>void togglePause()} aria-label={paused?'Resume':'Pause'}>{paused?<Play size={14}/>:<Pause size={14}/>}{paused?'Resume':'Pause'}</button>
+      <span className="vi33-time">{mmss(position)} <small>/ {mmss(duration)}</small></span>
+      <div className="vi33-track">
+       <svg className="vi33-marks" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-label="Detections along the video timeline">{duration>0&&marks.map((m,i)=><rect key={i} x={m.t/duration*1000-2} y={30-Math.max(3,m.count/maxMark*28)} width="4" height={Math.max(3,m.count/maxMark*28)} rx="1" fill="var(--theme-secondary,#42d8ef)" opacity=".75" style={{cursor:running?'default':'pointer'}} onClick={()=>seek(m.t)}><title>{mmss(m.t)} · {m.count} objects</title></rect>)}</svg>
+       <input aria-label="Video position" type="range" min={0} max={duration||1} step=".1" value={Math.min(position,duration||1)} disabled={running||!ready} style={{'--pct':progress+'%'} as React.CSSProperties} onChange={e=>seek(Number(e.target.value))}/>
+      </div>
+      <label className="vi33-speed">Speed<select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);if(video.current)video.current.playbackRate=n}}>{[.25,.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
+     </div>
+     <small className="vi33-legend">Bars mark sampled frames by {tracking?'visible track':'object'} count{running?'':' · click a bar to jump there'}</small>
+     </div>
+ if(zones){
+  const hasDrawing=config.regions.length>0||!!config.line
+  const zsteps=[{label:camera?'Enable camera':'Choose or drop a video',done:ready},{label:'Process a frame, then stop',done:!!result},{label:'Draw zones or a counting line',done:hasDrawing},{label:'Start detection to count',done:running&&hasDrawing}]
+  const next=zsteps.findIndex(st=>!st.done)
+  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><MapPinned size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame…':ready?(camera?'Camera ready':'Video loaded')+' — start detection to get a frame':camera?'Camera is off':'Drop a video here'}</b><ol>{zsteps.map((st,k)=><li key={st.label} className={st.done?'done':k===next?'next':''}><span>{st.done?<Check size={12}/>:k+1}</span>{st.label}</li>)}</ol>{!ready&&(camera?<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>:filePicker)}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>Zones are drawn on a processed frame, then counted on every sampled frame</small></div>
+  return <div className="zone22-layout zone23-layout zone24-layout zone35"><div className="panel pro-studio workspace21 zone22-video live32 zone35-main">
+   <div className="live32-bar zone35-bar">
+    <div className="live32-bar-source">{camera?<button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}><Camera size={15}/>{ready?'Camera active':'Enable camera'}</button>:filePicker}</div>
+    <div className="live32-bar-algo">{algorithmSelect}</div>
+    <div className="live32-bar-conf">{confidenceSlider}</div>
+    <div className="live32-bar-actions">{startBtn}{stopBtn}{camera&&releaseBtn}{fullscreenBtn}</div>
+   </div>
+   {error&&<p role="alert" className="detect-error">{error}</p>}
+   {drawMode&&!running&&<div className="zone35-drawing" role="status"><MapPinned size={14}/>{drawMode==='polygon'?`Drawing polygon · click the frame to add vertices (${draft.length})`:`Counting line · click two points (${draft.length}/2)`}</div>}
+   <div className="live32-view" onDragOver={e=>{if(!running&&!camera){e.preventDefault();setDragging(true)}}} onDragLeave={()=>setDragging(false)} onDrop={e=>{if(!camera)acceptDrop(e)}}>
+    <TrackingViewport compact={false} tracking key={runId} result={result} fps={fps} running={running} zoneConfig={config} draft={draft} drawing={!running&&!!drawMode} addPoint={addPoint} emptyState={empty} belowFrame={camera?undefined:transportEl}/>
+   </div>
+   {/* Kept outside the keyed viewport so the <video> element (and its src) survives restarts. */}
+   <div className="zone35-source"><button className="secondary-button" aria-expanded={preview||!result} disabled={!result} onClick={()=>setPreview(x=>!x)}><Film size={14}/>{preview||!result?'Hide source preview':'Show source preview'}</button>{sourceEl}</div>
+   <small className="live32-foot">{result?.count??0} objects in latest frame · {fps.toFixed(1)} FPS · {result?Math.round(result.latency_ms):0} ms inference · zone configuration is stored in this browser</small>
+  </div><ZoneProPanel config={config} setConfig={changeConfig} stats={stats} running={running} draft={draft} setDraft={setDraft} mode={drawMode} setMode={setDrawMode} hasFrame={!!result} occupancy={occupancy}/></div>
+ }
  if(deck&&!camera){
-  const mmss=(t:number)=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
-  const progress=duration?Math.min(100,position/duration*100):0
-  const maxMark=Math.max(1,...marks.map(m=>m.count))
-  const busiest=marks.reduce<{t:number;count:number}|null>((b,m)=>!b||m.count>b.count?m:b,null)
   const steps=[{label:'Choose or drop a video',done:ready},{label:'Start detection',done:running||marks.length>0},{label:tracking?'Follow IDs and review the timeline':'Review objects on the timeline',done:marks.length>0}]
   const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><FileVideo size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame…':ready?'Video loaded — start detection':'Drop a video here'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running&&!marks.length)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&filePicker}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>MP4, WebM or MOV · decoded in your browser, frames sent to the local backend</small></div>
   const info=<div className="live32-card vi33-info"><div className="live32-card-head"><b>Source file</b><small>{fileInfo?.type.replace('video/','').toUpperCase()||'—'}</small></div>
@@ -127,18 +161,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
    {error&&<p role="alert" className="detect-error">{error}</p>}
    <div className="live32-stage">
     <div className="live32-view" onDragOver={e=>{if(!running){e.preventDefault();setDragging(true)}}} onDragLeave={()=>setDragging(false)} onDrop={acceptDrop}>
-     <TrackingViewport compact={false} tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty} belowFrame={<div className="vi33-transport-wrap">
-     <div className="vi33-transport">
-      <button className="secondary-button" disabled={!running} onClick={()=>void togglePause()} aria-label={paused?'Resume':'Pause'}>{paused?<Play size={14}/>:<Pause size={14}/>}{paused?'Resume':'Pause'}</button>
-      <span className="vi33-time">{mmss(position)} <small>/ {mmss(duration)}</small></span>
-      <div className="vi33-track">
-       <svg className="vi33-marks" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-label="Detections along the video timeline">{duration>0&&marks.map((m,i)=><rect key={i} x={m.t/duration*1000-2} y={30-Math.max(3,m.count/maxMark*28)} width="4" height={Math.max(3,m.count/maxMark*28)} rx="1" fill="var(--theme-secondary,#42d8ef)" opacity=".75" style={{cursor:running?'default':'pointer'}} onClick={()=>seek(m.t)}><title>{mmss(m.t)} · {m.count} objects</title></rect>)}</svg>
-       <input aria-label="Video position" type="range" min={0} max={duration||1} step=".1" value={Math.min(position,duration||1)} disabled={running||!ready} style={{'--pct':progress+'%'} as React.CSSProperties} onChange={e=>seek(Number(e.target.value))}/>
-      </div>
-      <label className="vi33-speed">Speed<select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);if(video.current)video.current.playbackRate=n}}>{[.25,.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
-     </div>
-     <small className="vi33-legend">Bars mark sampled frames by {tracking?'visible track':'object'} count{running?'':' · click a bar to jump there'}</small>
-     </div>}/>
+     <TrackingViewport compact={false} tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty} belowFrame={transportEl}/>
     </div>
     <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl} states={{live:paused?'PAUSED':'PROCESSING',ready:'VIDEO READY',idle:'NO VIDEO'}} timer={mmss(position)+' / '+mmss(duration)} extra={<>{info}{tracking&&<TrackRoster result={result} running={running}/>}</>} tracking={tracking} seen={seen.length} idleHint={running?'':'Detected classes appear here while the video is processed.'}/>
    </div>
