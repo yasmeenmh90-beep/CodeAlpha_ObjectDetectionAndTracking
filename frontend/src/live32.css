@@ -73,3 +73,21 @@
 @media(max-width:1250px){.live32-bar{grid-template-columns:1fr 1fr}.live32-bar-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:1100px){.live32-stage{grid-template-columns:1fr}.live32-side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.live32-view .cinema-frame{min-height:300px}}
 @media(max-width:700px){.live32-bar{grid-template-columns:1fr}.live32-side{grid-template-columns:1fr}}
+
+/* Phase 34 — Tracking Lab additions */
+.live32-bar:has(.live32-bar-algo){grid-template-columns:auto 170px minmax(180px,1fr) auto}
+.live32-bar-algo .confidence{margin:0;display:grid;gap:6px;font-size:11.5px}
+.live32-bar-algo select{width:100%}
+.live32-unit{font-size:11px;color:#7f8ba0;font-weight:500;letter-spacing:0}
+.trk34 .live32-stats svg{color:var(--theme-secondary,#42d8ef)}
+.trk34-list{display:grid;gap:6px}
+.trk34-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;border:1px solid #ffffff0d;border-left:3px solid var(--c);background:#ffffff04}
+.trk34-id{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.trk34-main{flex:1;display:grid;gap:2px;min-width:0}
+.trk34-main b{font-size:12px;text-transform:capitalize;color:#eef1f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk34-main em{font-style:normal;color:var(--c);font-variant-numeric:tabular-nums}
+.trk34-main small{font-size:10.5px;color:#7f8ba0;font-variant-numeric:tabular-nums}
+.trk34-dir{display:grid;justify-items:center;gap:1px;color:var(--c);min-width:30px}
+.trk34-dir small{font-size:9.5px;color:#8a97ac}
+.trk34-note{font-size:10px;color:#6f7b8f}
+@media(max-width:1250px){.live32-bar:has(.live32-bar-algo){grid-template-columns:1fr 1fr}}

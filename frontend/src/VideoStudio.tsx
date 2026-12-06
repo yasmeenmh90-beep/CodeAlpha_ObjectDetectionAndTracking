@@ -12,6 +12,7 @@ import type {Config,Point,Snapshot} from './zonePro'
 import { useEffect, useRef, useState } from 'react'
 import {Camera,Check,Film,Maximize,Play,Pause,Power,Square,Upload,ScanEye,FileVideo} from 'lucide-react'
 import LiveTelemetry from './LiveTelemetry'
+import TrackRoster from './TrackRoster'
 type Result = VisualResult
 export default function VideoStudio({camera,tracking=false,zones=false,deviceId,onSample,sourceName,compact=false}:{camera:boolean;tracking?:boolean;zones?:boolean;deviceId?:string;onSample?:(s:Result)=>void;sourceName?:string;compact?:boolean}) {
  const [config,setConfig]=useState<Config>(loadConfig)
@@ -106,27 +107,27 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const togglePause=async()=>{const v=video.current;if(!v)return;if(pausedRef.current){try{await v.play();pausedRef.current=false;setPaused(false)}catch{setError('Playback failed')}}else{pausedRef.current=true;setPaused(true);v.pause();setFps(0)}}
  const seek=(t:number)=>{if(video.current&&!running){video.current.currentTime=t;setPosition(t);setResult(null)}}
  const acceptDrop=(e:React.DragEvent)=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files?.[0];if(!f||running)return;if(!f.type.startsWith('video/')){setError('Drop a video file (MP4, WebM, MOV)');return}setFileName(f.name);load(f)}
- if(deck&&!camera&&!tracking){
+ if(deck&&!camera){
   const mmss=(t:number)=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
   const progress=duration?Math.min(100,position/duration*100):0
   const maxMark=Math.max(1,...marks.map(m=>m.count))
   const busiest=marks.reduce<{t:number;count:number}|null>((b,m)=>!b||m.count>b.count?m:b,null)
-  const steps=[{label:'Choose or drop a video',done:ready},{label:'Start detection',done:running||marks.length>0},{label:'Review objects on the timeline',done:marks.length>0}]
+  const steps=[{label:'Choose or drop a video',done:ready},{label:'Start detection',done:running||marks.length>0},{label:tracking?'Follow IDs and review the timeline':'Review objects on the timeline',done:marks.length>0}]
   const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><FileVideo size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame…':ready?'Video loaded — start detection':'Drop a video here'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running&&!marks.length)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&filePicker}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>MP4, WebM or MOV · decoded in your browser, frames sent to the local backend</small></div>
   const info=<div className="live32-card vi33-info"><div className="live32-card-head"><b>Source file</b><small>{fileInfo?.type.replace('video/','').toUpperCase()||'—'}</small></div>
    <div className="vi33-name" title={fileName}><FileVideo size={14}/>{fileName||'No file selected'}</div>
    <div className="live32-session"><div><small>Duration</small><b>{duration?mmss(duration):'—'}</b></div><div><small>Resolution</small><b>{dims?dims.w+'×'+dims.h:'—'}</b></div><div><small>File size</small><b>{fileInfo?(fileInfo.size/1048576).toFixed(1)+' MB':'—'}</b></div><div><small>Busiest moment</small><b>{busiest?mmss(busiest.t)+' · '+busiest.count:'—'}</b></div></div>
    <div className="vi33-progress"><i style={{width:progress+'%'}}/></div><small className="vi33-progress-label">{progress.toFixed(0)}% of video reached · {marks.length} frames sampled</small></div>
-  return <div><div className="panel pro-studio workspace21 detection-workspace live32 vi33">
+  return <div><div className={"panel pro-studio workspace21 live32 vi33 "+(tracking?"motion-workspace trk34":"detection-workspace")}>
    <div className="live32-bar">
     <div className="live32-bar-source">{filePicker}</div>
-    <div className="live32-bar-conf">{confidenceSlider}</div>
+    {tracking&&<div className="live32-bar-algo">{algorithmSelect}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
     <div className="live32-bar-actions">{startBtn}{stopBtn}{fullscreenBtn}</div>
    </div>
    {error&&<p role="alert" className="detect-error">{error}</p>}
    <div className="live32-stage">
     <div className="live32-view" onDragOver={e=>{if(!running){e.preventDefault();setDragging(true)}}} onDragLeave={()=>setDragging(false)} onDrop={acceptDrop}>
-     <TrackingViewport compact={false} tracking={false} key={runId} result={result} fps={fps} running={running} emptyState={empty} belowFrame={<div className="vi33-transport-wrap">
+     <TrackingViewport compact={false} tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty} belowFrame={<div className="vi33-transport-wrap">
      <div className="vi33-transport">
       <button className="secondary-button" disabled={!running} onClick={()=>void togglePause()} aria-label={paused?'Resume':'Pause'}>{paused?<Play size={14}/>:<Pause size={14}/>}{paused?'Resume':'Pause'}</button>
       <span className="vi33-time">{mmss(position)} <small>/ {mmss(duration)}</small></span>
@@ -136,31 +137,31 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
       </div>
       <label className="vi33-speed">Speed<select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);if(video.current)video.current.playbackRate=n}}>{[.25,.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
      </div>
-     <small className="vi33-legend">Bars mark sampled frames by object count{running?'':' · click a bar to jump there'}</small>
+     <small className="vi33-legend">Bars mark sampled frames by {tracking?'visible track':'object'} count{running?'':' · click a bar to jump there'}</small>
      </div>}/>
     </div>
-    <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl} states={{live:paused?'PAUSED':'PROCESSING',ready:'VIDEO READY',idle:'NO VIDEO'}} timer={mmss(position)+' / '+mmss(duration)} extra={info} idleHint={running?'':'Detected classes appear here while the video is processed.'}/>
+    <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl} states={{live:paused?'PAUSED':'PROCESSING',ready:'VIDEO READY',idle:'NO VIDEO'}} timer={mmss(position)+' / '+mmss(duration)} extra={<>{info}{tracking&&<TrackRoster result={result} running={running}/>}</>} tracking={tracking} seen={seen.length} idleHint={running?'':'Detected classes appear here while the video is processed.'}/>
    </div>
-   <WorkspaceMetrics tracking={false} samples={samples} seen={seen.length} hideKpis/>
+   <WorkspaceMetrics tracking={tracking} samples={samples} seen={seen.length} hideKpis/>
    <small className="live32-foot">Sampled-frame inference · one request at a time · the video never leaves this machine</small>
   </div></div>
  }
- const stage=deck&&camera&&!tracking
+ const stage=deck&&camera
  if(stage){
-  const steps=[{label:'Enable camera',done:ready},{label:'Start detection',done:running},{label:'Objects appear with boxes and labels',done:!!result}]
+  const steps=[{label:'Enable camera',done:ready},{label:'Start detection',done:running},{label:tracking?'Objects get persistent IDs and trails':'Objects appear with boxes and labels',done:!!result}]
   const empty=<div className="live32-empty"><div className="live32-reticle"><ScanEye size={34}/></div><b>{running?'Waiting for the first processed frame…':ready?'Camera ready — start detection':'Camera is off'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}</div>
-  return <div><div className="panel pro-studio workspace21 detection-workspace live32">
+  return <div><div className={"panel pro-studio workspace21 live32 "+(tracking?"motion-workspace trk34":"detection-workspace")}>
    <div className="live32-bar">
     <div className="live32-bar-source"><button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}><Camera size={15}/>{ready?'Camera active':'Enable camera'}</button></div>
-    <div className="live32-bar-conf">{confidenceSlider}</div>
+    {tracking&&<div className="live32-bar-algo">{algorithmSelect}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
     <div className="live32-bar-actions">{startBtn}{stopBtn}{releaseBtn}{fullscreenBtn}</div>
    </div>
    {error&&<p role="alert" className="detect-error">{error}</p>}
    <div className="live32-stage">
-    <div className="live32-view"><TrackingViewport compact={false} tracking={false} key={runId} result={result} fps={fps} running={running} emptyState={empty}/></div>
-    <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl}/>
+    <div className="live32-view"><TrackingViewport compact={false} tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty}/></div>
+    <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl} tracking={tracking} seen={seen.length} extra={tracking?<TrackRoster result={result} running={running}/>:undefined}/>
    </div>
-   <WorkspaceMetrics tracking={false} samples={samples} seen={seen.length} hideKpis/>
+   <WorkspaceMetrics tracking={tracking} samples={samples} seen={seen.length} hideKpis/>
    <small className="live32-foot">Live sampled-frame inference · one request at a time · frames are processed locally by the VisionTrack backend</small>
   </div></div>
  }
