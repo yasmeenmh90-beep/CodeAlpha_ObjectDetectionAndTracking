@@ -179,7 +179,7 @@ export default function SettingsStudio({value,onChange,online,dashboard,hardware
     </>}
 
     {id==='system'&&<div className="s30-system">
-     {[['Backend',online?'Connected':'Offline',online?'ok':'bad'],['Inference engine',dashboard?.engine_status??'Unavailable',dashboard?.engine_status==='ready'?'ok':''],['Platform',hardware?hardware.platform+' · '+hardware.architecture:'Unavailable',''],['Installed RAM',hardware?hardware.memory_total_gb+' GB':'Unavailable',''],['Acceleration',hardware?.acceleration??'Unavailable',''],['Processed frames',dashboard?dashboard.processed_frames.toLocaleString():'—',''],['Build','VisionTrack AI · Ultimate 32',''],['Settings schema','v2 · backward compatible with v1','']].map(([k,v,tone])=><div key={k}><small>{k}</small><b data-tone={tone}>{v}</b></div>)}
+     {[['Backend',online?'Connected':'Offline',online?'ok':'bad'],['Inference engine',dashboard?.engine_status??'Unavailable',dashboard?.engine_status==='ready'?'ok':''],['Platform',hardware?hardware.platform+' · '+hardware.architecture:'Unavailable',''],['Installed RAM',hardware?hardware.memory_total_gb+' GB':'Unavailable',''],['Acceleration',hardware?.acceleration??'Unavailable',''],['Processed frames',dashboard?dashboard.processed_frames.toLocaleString():'—',''],['Build','VisionTrack AI · Ultimate 33',''],['Settings schema','v2 · backward compatible with v1','']].map(([k,v,tone])=><div key={k}><small>{k}</small><b data-tone={tone}>{v}</b></div>)}
      <button className="secondary-button" onClick={()=>navigate('System Monitor')}>Open System Monitor<ChevronRight size={14}/></button>
     </div>}
    </section>)}

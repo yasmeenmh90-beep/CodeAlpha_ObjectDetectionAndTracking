@@ -10,7 +10,7 @@ import ZoneProPanel from './ZoneProPanel'
 import {ZoneProCounter,loadConfig} from './zonePro'
 import type {Config,Point,Snapshot} from './zonePro'
 import { useEffect, useRef, useState } from 'react'
-import {Camera,Check,Film,Maximize,Play,Power,Square,Upload,ScanEye} from 'lucide-react'
+import {Camera,Check,Film,Maximize,Play,Pause,Power,Square,Upload,ScanEye,FileVideo} from 'lucide-react'
 import LiveTelemetry from './LiveTelemetry'
 type Result = VisualResult
 export default function VideoStudio({camera,tracking=false,zones=false,deviceId,onSample,sourceName,compact=false}:{camera:boolean;tracking?:boolean;zones?:boolean;deviceId?:string;onSample?:(s:Result)=>void;sourceName?:string;compact?:boolean}) {
@@ -42,6 +42,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const [fps,setFps]=useState(0)
  const [fileName,setFileName]=useState('')
  const [frames,setFrames]=useState(0),[startedAt,setStartedAt]=useState<number|null>(null)
+ const [marks,setMarks]=useState<{t:number;count:number}[]>([]),[fileInfo,setFileInfo]=useState<{size:number;type:string}|null>(null),[dims,setDims]=useState<{w:number;h:number}|null>(null),[dragging,setDragging]=useState(false)
  const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
  function stop(){pausedRef.current=false;setPaused(false);generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
  useEffect(()=>()=>{generation.current++;request.current?.abort();closeSession();stream.current?.getTracks().forEach(t=>t.stop());if(url.current)URL.revokeObjectURL(url.current)},[])
@@ -56,14 +57,14 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
   }catch(e){if(token===generation.current){stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setReady(false);setError(e instanceof Error?e.message:'Camera unavailable')}}
  }
  function load(file:File){
-  stop();setReady(false);setResult(null);setSamples([]);setSeen([]);setStats(null);setOccupancy([]);setDraft([]);setDrawMode('');setError('')
+  stop();setReady(false);setResult(null);setSamples([]);setMarks([]);setFrames(0);setStartedAt(null);setDims(null);setFileInfo({size:file.size,type:file.type||'video'});setSeen([]);setStats(null);setOccupancy([]);setDraft([]);setDrawMode('');setError('')
   if(url.current)URL.revokeObjectURL(url.current)
   url.current=URL.createObjectURL(file)
   if(video.current){video.current.src=url.current;video.current.load()}
  }
  async function start(){
   const v=video.current;if(!v||running||!ready)return
-  const token=++generation.current;pausedRef.current=false;setPaused(false);setDraft([]);setDrawMode('');setRunId(n=>n+1);setSamples([]);setSeen([]);setFrames(0);setStartedAt(Date.now());setRunning(true);setError('');counter.current=new ZoneProCounter();setStats(null);setOccupancy([]);setResult(null)
+  const token=++generation.current;pausedRef.current=false;setPaused(false);setDraft([]);setDrawMode('');setRunId(n=>n+1);setSamples([]);setSeen([]);setFrames(0);if(!camera&&v.currentTime<.05)setMarks([]);setStartedAt(Date.now());setRunning(true);setError('');counter.current=new ZoneProCounter();setStats(null);setOccupancy([]);setResult(null)
   const canvas=document.createElement('canvas')
   try{
    if(tracking){const response=await fetch('/api/tracking/sessions?algorithm='+algorithm+(sourceName?'&source='+encodeURIComponent(sourceName):''),{method:'POST'});if(!response.ok)throw Error('Cannot start tracking session');const data=await response.json();if(token!==generation.current){void fetch('/api/tracking/sessions/'+data.session_id,{method:'DELETE'});return}session.current=data.session_id}
@@ -75,7 +76,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
     if(v.readyState<2){await new Promise(r=>setTimeout(r,100));continue}
     const begin=performance.now();const scale=Math.min(1,960/v.videoWidth)
     canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale)
-    canvas.getContext('2d')!.drawImage(v,0,0,canvas.width,canvas.height)
+    canvas.getContext('2d')!.drawImage(v,0,0,canvas.width,canvas.height);const capturedAt=v.currentTime
     const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,'image/jpeg',.85))
     if(!blob)throw Error('Frame capture failed')
     if(token!==generation.current)break
@@ -86,7 +87,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
     const data=await response.json()
     if(token!==generation.current)break
     if(zones){const snapshot=counter.current.update(data.objects??[],canvas.width,canvas.height,config,performance.now()/1000);setStats(snapshot);setOccupancy(old=>[...old.slice(-119),Object.values(snapshot.regions).reduce((n,s)=>n+s.inside,0)])}
-    onSample?.(data);setResult(data);setFrames(n=>n+1);setSamples(old=>[...old.slice(-59),{...data,annotated_image:''}]);if(tracking)setSeen(old=>Array.from(new Set([...old,...(data.objects??[]).map((o:{id?:string})=>o.id).filter(Boolean)])));setFps(1000/Math.max(1,performance.now()-begin+80))
+    onSample?.(data);setResult(data);setFrames(n=>n+1);if(!camera)setMarks(m=>[...m.slice(-599),{t:capturedAt,count:data.count}]);setSamples(old=>[...old.slice(-59),{...data,annotated_image:''}]);if(tracking)setSeen(old=>Array.from(new Set([...old,...(data.objects??[]).map((o:{id?:string})=>o.id).filter(Boolean)])));setFps(1000/Math.max(1,performance.now()-begin+80))
     await new Promise(r=>setTimeout(r,80))
    }
   }catch(e){if(token===generation.current)setError(e instanceof Error?e.message:'Processing failed')}
@@ -101,7 +102,49 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const filePicker=<label className={'file30'+(running?' disabled':'')}><input type="file" accept="video/*" disabled={running} onChange={e=>{const f=e.target.files?.[0];if(f){setFileName(f.name);load(f)}}}/><span className="file30-btn"><Upload size={14}/>Choose video</span><span className="file30-name" title={fileName}>{fileName||'No file selected'}</span></label>
  const algorithmSelect=<label className="confidence">Tracking algorithm<select value={algorithm} disabled={running} onChange={e=>setAlgorithm(e.target.value==='deep_sort'?'deep_sort':'bytetrack')}><option value="bytetrack">ByteTrack</option><option value="deep_sort">Deep SORT</option></select></label>
  const confidenceSlider=<label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
- const sourceEl=<div className={'cinema-source'+(deck?' deck30-source':'')+(ready?' is-ready':'')} hidden={(compact||zones&&!!result)&&!preview}><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>{if(video.current&&!camera)video.current.playbackRate=speed;setReady(true);setDuration(Number.isFinite(video.current?.duration)?video.current!.duration:0)}} onTimeUpdate={()=>setPosition(video.current?.currentTime??0)} onError={()=>{stop();setReady(false);setError('Video cannot be decoded by this browser')}}/>{deck&&!ready&&<div className="deck30-empty">{camera?<Camera size={22}/>:<Film size={22}/>}<span>{camera?'Camera preview appears here':'Video preview appears here'}</span></div>}</div>
+ const sourceEl=<div className={'cinema-source'+(deck?' deck30-source':'')+(ready?' is-ready':'')} hidden={(compact||zones&&!!result)&&!preview}><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>{if(video.current&&!camera){video.current.playbackRate=speed;setDims({w:video.current.videoWidth,h:video.current.videoHeight})}setReady(true);setDuration(Number.isFinite(video.current?.duration)?video.current!.duration:0)}} onTimeUpdate={()=>setPosition(video.current?.currentTime??0)} onError={()=>{stop();setReady(false);setError('Video cannot be decoded by this browser')}}/>{deck&&!ready&&<div className="deck30-empty">{camera?<Camera size={22}/>:<Film size={22}/>}<span>{camera?'Camera preview appears here':'Video preview appears here'}</span></div>}</div>
+ const togglePause=async()=>{const v=video.current;if(!v)return;if(pausedRef.current){try{await v.play();pausedRef.current=false;setPaused(false)}catch{setError('Playback failed')}}else{pausedRef.current=true;setPaused(true);v.pause();setFps(0)}}
+ const seek=(t:number)=>{if(video.current&&!running){video.current.currentTime=t;setPosition(t);setResult(null)}}
+ const acceptDrop=(e:React.DragEvent)=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files?.[0];if(!f||running)return;if(!f.type.startsWith('video/')){setError('Drop a video file (MP4, WebM, MOV)');return}setFileName(f.name);load(f)}
+ if(deck&&!camera&&!tracking){
+  const mmss=(t:number)=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
+  const progress=duration?Math.min(100,position/duration*100):0
+  const maxMark=Math.max(1,...marks.map(m=>m.count))
+  const busiest=marks.reduce<{t:number;count:number}|null>((b,m)=>!b||m.count>b.count?m:b,null)
+  const steps=[{label:'Choose or drop a video',done:ready},{label:'Start detection',done:running||marks.length>0},{label:'Review objects on the timeline',done:marks.length>0}]
+  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><FileVideo size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame…':ready?'Video loaded — start detection':'Drop a video here'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running&&!marks.length)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&filePicker}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>MP4, WebM or MOV · decoded in your browser, frames sent to the local backend</small></div>
+  const info=<div className="live32-card vi33-info"><div className="live32-card-head"><b>Source file</b><small>{fileInfo?.type.replace('video/','').toUpperCase()||'—'}</small></div>
+   <div className="vi33-name" title={fileName}><FileVideo size={14}/>{fileName||'No file selected'}</div>
+   <div className="live32-session"><div><small>Duration</small><b>{duration?mmss(duration):'—'}</b></div><div><small>Resolution</small><b>{dims?dims.w+'×'+dims.h:'—'}</b></div><div><small>File size</small><b>{fileInfo?(fileInfo.size/1048576).toFixed(1)+' MB':'—'}</b></div><div><small>Busiest moment</small><b>{busiest?mmss(busiest.t)+' · '+busiest.count:'—'}</b></div></div>
+   <div className="vi33-progress"><i style={{width:progress+'%'}}/></div><small className="vi33-progress-label">{progress.toFixed(0)}% of video reached · {marks.length} frames sampled</small></div>
+  return <div><div className="panel pro-studio workspace21 detection-workspace live32 vi33">
+   <div className="live32-bar">
+    <div className="live32-bar-source">{filePicker}</div>
+    <div className="live32-bar-conf">{confidenceSlider}</div>
+    <div className="live32-bar-actions">{startBtn}{stopBtn}{fullscreenBtn}</div>
+   </div>
+   {error&&<p role="alert" className="detect-error">{error}</p>}
+   <div className="live32-stage">
+    <div className="live32-view" onDragOver={e=>{if(!running){e.preventDefault();setDragging(true)}}} onDragLeave={()=>setDragging(false)} onDrop={acceptDrop}>
+     <TrackingViewport compact={false} tracking={false} key={runId} result={result} fps={fps} running={running} emptyState={empty} belowFrame={<div className="vi33-transport-wrap">
+     <div className="vi33-transport">
+      <button className="secondary-button" disabled={!running} onClick={()=>void togglePause()} aria-label={paused?'Resume':'Pause'}>{paused?<Play size={14}/>:<Pause size={14}/>}{paused?'Resume':'Pause'}</button>
+      <span className="vi33-time">{mmss(position)} <small>/ {mmss(duration)}</small></span>
+      <div className="vi33-track">
+       <svg className="vi33-marks" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-label="Detections along the video timeline">{duration>0&&marks.map((m,i)=><rect key={i} x={m.t/duration*1000-2} y={30-Math.max(3,m.count/maxMark*28)} width="4" height={Math.max(3,m.count/maxMark*28)} rx="1" fill="var(--theme-secondary,#42d8ef)" opacity=".75" style={{cursor:running?'default':'pointer'}} onClick={()=>seek(m.t)}><title>{mmss(m.t)} · {m.count} objects</title></rect>)}</svg>
+       <input aria-label="Video position" type="range" min={0} max={duration||1} step=".1" value={Math.min(position,duration||1)} disabled={running||!ready} style={{'--pct':progress+'%'} as React.CSSProperties} onChange={e=>seek(Number(e.target.value))}/>
+      </div>
+      <label className="vi33-speed">Speed<select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);if(video.current)video.current.playbackRate=n}}>{[.25,.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
+     </div>
+     <small className="vi33-legend">Bars mark sampled frames by object count{running?'':' · click a bar to jump there'}</small>
+     </div>}/>
+    </div>
+    <LiveTelemetry result={result} samples={samples} fps={fps} running={running} ready={ready} frames={frames} startedAt={startedAt} source={sourceEl} states={{live:paused?'PAUSED':'PROCESSING',ready:'VIDEO READY',idle:'NO VIDEO'}} timer={mmss(position)+' / '+mmss(duration)} extra={info} idleHint={running?'':'Detected classes appear here while the video is processed.'}/>
+   </div>
+   <WorkspaceMetrics tracking={false} samples={samples} seen={seen.length} hideKpis/>
+   <small className="live32-foot">Sampled-frame inference · one request at a time · the video never leaves this machine</small>
+  </div></div>
+ }
  const stage=deck&&camera&&!tracking
  if(stage){
   const steps=[{label:'Enable camera',done:ready},{label:'Start detection',done:running},{label:'Objects appear with boxes and labels',done:!!result}]

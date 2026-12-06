@@ -4,12 +4,12 @@ import {Activity,Crosshair,Gauge,Timer,Layers} from 'lucide-react'
 import type {VisualResult} from './TrackingViewport'
 import {iconFor,classColors,latencyTone} from './classIcons'
 
-type Props={result:VisualResult|null;samples:VisualResult[];fps:number;running:boolean;ready:boolean;frames:number;startedAt:number|null;source:ReactNode}
+type Props={result:VisualResult|null;samples:VisualResult[];fps:number;running:boolean;ready:boolean;frames:number;startedAt:number|null;source:ReactNode;states?:{live:string;ready:string;idle:string};timer?:string;extra?:ReactNode;idleHint?:string}
 
 const clock=(s:number)=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')
 
 /** Right-hand live telemetry for Live Studio. Every value is derived from processed frames. */
-export default function LiveTelemetry({result,samples,fps,running,ready,frames,startedAt,source}:Props){
+export default function LiveTelemetry({result,samples,fps,running,ready,frames,startedAt,source,states={live:'LIVE',ready:'CAMERA READY',idle:'NO SOURCE'},timer,extra,idleHint='Detected classes appear here while the camera runs.'}:Props){
  const [now,setNow]=useState(()=>Date.now())
  useEffect(()=>{if(!running)return;const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[running])
  const elapsed=startedAt?Math.max(0,((running?now:Date.now())-startedAt)/1000):0
@@ -26,7 +26,8 @@ export default function LiveTelemetry({result,samples,fps,running,ready,frames,s
  const line=lat.map((v,i)=>(i/Math.max(1,lat.length-1)*100)+','+(30-v/max*26)).join(' ')
 
  return <aside className="live32-side" aria-label="Live telemetry">
-  <div className="live32-card live32-feed"><div className="live32-card-head"><span className={'live32-state '+state}><i/>{state==='live'?'LIVE':state==='ready'?'CAMERA READY':'NO SOURCE'}</span><span className="live32-timer"><Timer size={12}/>{clock(elapsed)}</span></div>{source}</div>
+  <div className="live32-card live32-feed"><div className="live32-card-head"><span className={'live32-state '+state}><i/>{states[state]}</span><span className="live32-timer"><Timer size={12}/>{timer??clock(elapsed)}</span></div>{source}</div>
+  {extra}
 
   <div className="live32-stats">
    <div><small><Crosshair size={12}/>Objects</small><b>{result?.count??0}</b></div>
@@ -37,7 +38,7 @@ export default function LiveTelemetry({result,samples,fps,running,ready,frames,s
 
   <div className="live32-card"><div className="live32-card-head"><b>In frame now</b><small>{counts.length} {counts.length===1?'class':'classes'}</small></div>
    {counts.length?<div className="live32-classes">{counts.slice(0,6).map(([label,n],i)=>{const Icon=iconFor(label),c=classColors[i%classColors.length];return <div key={label} style={{'--c':c} as React.CSSProperties}><span className="live32-ci"><Icon size={15}/></span><span className="live32-cl">{label}<i><em style={{width:n/Math.max(1,objects.length)*100+'%'}}/></i></span><b>{n}</b></div>})}</div>
-   :<p className="live32-muted">{running?'No objects above the confidence threshold in this frame.':'Detected classes appear here while the camera runs.'}</p>}
+   :<p className="live32-muted">{running?'No objects above the confidence threshold in this frame.':idleHint}</p>}
   </div>
 
   <div className="live32-card"><div className="live32-card-head"><b>Session</b><small><Layers size={12}/>last {samples.length} frames</small></div>
