@@ -5,7 +5,7 @@ import {iconFor,latencyTone} from './classIcons'
 import {distribution,eventSeries,latencyStats,frameDensity,topLabels} from './missionMetrics'
 import type {MissionEvent} from './missionMetrics'
 type Summary={frames:number;observations:number;average_latency_ms:number;labels:Record<string,number>;recent:MissionEvent[]}
-type Dashboard={total_detections:number;processed_frames:number;sessions:number;engine_status:string}
+type Dashboard={total_detections:number;processed_frames:number;sessions:number;engine_status:string;device?:string|null}
 type Hardware={cpu_percent:number;memory_percent:number;memory_total_gb:number;platform:string;architecture:string;acceleration:string}
 
 const colors=['#e2bd77','#42d8ef','#b39aff','#63d9a6','#fa8d9e','#f5a76c']
@@ -56,7 +56,7 @@ export default function MissionControl({dashboard,hardware,online,navigate}:{das
     <h2>See every object.<br/><span>Track every frame.</span></h2>
     <p>YOLO detection, multi-object tracking and zone analytics running on your own machine. Everything below comes from the live backend and stored inference history.</p>
     <div className="ov31-cta"><button className="detect-button" onClick={()=>navigate('Live Studio')}><Camera size={15}/>Start webcam detection</button><button className="secondary-button" onClick={()=>navigate('Video Intelligence')}><Video size={14}/>Analyze a video</button><button className="secondary-button" onClick={()=>navigate('Tracking Lab')}><Radar size={14}/>Tracking lab</button></div>
-    <div className="ov31-status"><span className={online?'ok':'bad'}><i/>{online?'API connected':'API offline'}</span><span className={ready?'ok':dashboard?'warn':''}><ShieldCheck size={13}/>{ready?'Model loaded':dashboard?'Model not loaded':'Model unknown'}</span><span className={error?'warn':data?'ok':''}><Database size={13}/>{error?'Analytics degraded':data?'Analytics connected':'Analytics pending'}</span></div>
+    <div className="ov31-status"><span className={online?'ok':'bad'}><i/>{online?'API connected':'API offline'}</span><span className={ready?'ok':dashboard?'warn':''}><ShieldCheck size={13}/>{ready?'Model loaded'+(dashboard?.device?' · '+dashboard.device.toUpperCase():''):dashboard?.engine_status==='loading'?'Model loading…':dashboard?.engine_status==='error'?'Model failed to load':dashboard?'Model not loaded':'Model unknown'}</span><span className={error?'warn':data?'ok':''}><Database size={13}/>{error?'Analytics degraded':data?'Analytics connected':'Analytics pending'}</span></div>
    </div>
    <figure className="ov31-viewfinder">
     <svg viewBox="0 0 540 300" role="img" aria-label={'Class share: '+dist.slice(0,3).map(d=>d.label+' '+d.percent.toFixed(0)+'%').join(', ')}>

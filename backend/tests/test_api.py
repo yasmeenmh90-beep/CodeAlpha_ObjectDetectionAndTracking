@@ -19,6 +19,8 @@ def test_system_metrics():
     data = response.json()
     assert 0 <= data["cpu_percent"] <= 100
     assert 0 <= data["memory_percent"] <= 100
+    assert isinstance(data["acceleration"], str) and data["acceleration"]
+    assert "Not initialized" not in data["acceleration"]
 
 def test_models_not_loaded():
     response = client.get("/api/models")

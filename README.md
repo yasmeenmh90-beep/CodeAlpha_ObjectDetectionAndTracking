@@ -14,13 +14,11 @@ Object detection, sampled video tracking, spatial analytics and local reporting 
 | Workspace | Capability |
 |---|---|
 | Overview | Mission control, stored activity and host telemetry |
-| Live Studio | Browser camera inference |
-| Video Intelligence | Local video inference, playback and annotated export |
+| Detection Studio | Object detection from the browser camera or a local video file (playback, detection timeline, annotated export) |
 | Tracking Lab | ByteTrack / Deep SORT, IDs, trajectories and inspector |
 | Zone Intelligence | Polygon zones, crossing counts, dwell and heatmaps |
 | Analytics | Date/class filters, confidence and session reports |
-| Model Playground | YOLO11 n/s/m benchmark, CPU/CUDA/MPS |
-| System Monitor | CPU, memory and host details |
+| Performance Lab | YOLO11 n/s/m benchmarks on CPU/CUDA/MPS with live CPU, memory and accelerator telemetry |
 | Detection History | SQLite event ledger and export |
 | Multi-Camera | Up to four sources and local smart alerts |
 | Settings | Six themes, preferences and JSON configuration |
@@ -63,6 +61,13 @@ npm run dev
 ```
 
 Open http://127.0.0.1:5174. API documentation: http://127.0.0.1:8004/docs.
+
+## Troubleshooting: slow or inaccurate camera detection
+
+- **First frame is slow.** The backend now loads YOLO in the background at startup. Wait until the header/Overview shows *Model loaded* before pressing Start. Set `VISIONTRACK_WARMUP=0` to disable this.
+- **Choose the device.** By default the backend uses CUDA, then Apple MPS, then CPU. Add `DEVICE=cpu` (or `mps`, `cuda`) to `backend/.env` and restart the backend. Performance Lab shows the active device and lets you run the same image on CPU and MPS: if the detected objects differ, keep `DEVICE=cpu`.
+- **Accuracy.** `yolo11n` is the fastest but least accurate model and can mislabel partly visible people. Set `MODEL_NAME=yolo11s.pt` in `backend/.env` for better accuracy at roughly twice the latency, and try a confidence of 0.3–0.4 for small or distant objects.
+- **Lighting and distance.** Front-lit scenes with the whole object in view give the best results; very close faces or backlit windows reduce confidence.
 
 ## Verification
 

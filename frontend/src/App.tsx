@@ -19,7 +19,7 @@ import { useEffect, useState } from 'react'
 import { Search, ChevronRight, Command, X, BarChart3, Camera, CircleDot, Cpu, Database, LayoutDashboard, Menu, Radar, ScanEye, Settings2, Gauge } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-type Dashboard = { total_detections: number; active_tracks: number | null; processed_frames: number; fps: number | null; sessions: number; engine_status: string }
+type Dashboard = { total_detections: number; active_tracks: number | null; processed_frames: number; fps: number | null; sessions: number; engine_status: string; device?: string | null }
 type Hardware = { platform: string; architecture: string; cpu_percent: number; memory_percent: number; memory_total_gb: number; acceleration: string }
 const sections: { title: string; icon: LucideIcon; description: string }[] = [
   { title: 'Overview', icon: LayoutDashboard, description: 'Computer vision operations at a glance' },

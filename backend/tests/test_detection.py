@@ -32,3 +32,22 @@ def test_inference_contract(monkeypatch):
     response = client.post("/api/detect/image", files={"file": ("a.jpg", b"x")})
     assert response.status_code == 200
     assert response.json()["count"] == 0
+
+
+def test_resolve_device_prefers_available_explicit_choice():
+    from app.services.detection import resolve_device
+    assert resolve_device("auto", True, True) == "cuda"
+    assert resolve_device("auto", False, True) == "mps"
+    assert resolve_device("auto", False, False) == "cpu"
+    assert resolve_device("cpu", True, True) == "cpu"          # CPU can be forced on a Mac or GPU box
+    assert resolve_device("mps", False, False) == "cpu"        # unavailable choice falls back safely
+    assert resolve_device(" MPS ", False, True) == "mps"
+    assert resolve_device("cuda:1", True, False) == "cuda:1"
+
+
+def test_dashboard_reports_loading_engine(monkeypatch):
+    monkeypatch.setattr(detection, "snapshot", lambda: {"installed": False, "device": "cpu", "status": "loading", "total_detections": 0, "processed_frames": 0})
+    assert client.get("/api/dashboard").json()["engine_status"] == "loading"
+    monkeypatch.setattr(detection, "snapshot", lambda: {"installed": True, "device": "mps", "status": "ready", "total_detections": 0, "processed_frames": 0})
+    body = client.get("/api/dashboard").json()
+    assert body["engine_status"] == "ready" and body["device"] == "mps"

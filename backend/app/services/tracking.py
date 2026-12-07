@@ -25,7 +25,7 @@ def create(algorithm, source=''):
         if len(_sessions) >= MAX_SESSIONS:
             raise RuntimeError("Too many tracking sessions")
         key = uuid.uuid4().hex
-        _sessions[key] = {"algorithm": algorithm, "source": source, "tracker": None,
+        _sessions[key] = {"algorithm": algorithm, "source": source, "tracker": None, "lock": threading.Lock(),
                           "last": now, "motion": MotionHistory(), "paths": defaultdict(lambda: deque(maxlen=60))}
         return key
 
@@ -47,12 +47,15 @@ def frame(key, data, confidence, clean=False):
     image = detection.decode_image(data)
     pixels = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
     start = time.perf_counter()
+    # The registry lock is held only for the lookup; inference runs under the session's own lock,
+    # so /api/dashboard and other sessions are not blocked while a frame is processed.
     with _lock:
         session = _sessions.get(key)
         if session is None or time.monotonic() - session["last"] > TTL:
             _sessions.pop(key, None)
             raise KeyError(key)
         session["last"] = time.monotonic()
+    with session["lock"]:
         if session["tracker"] is None:
             if session["algorithm"] == "bytetrack":
                 from ultralytics.trackers.byte_tracker import BYTETracker
@@ -66,7 +69,7 @@ def frame(key, data, confidence, clean=False):
             else:
                 from deep_sort_realtime.deepsort_tracker import DeepSort
                 session["tracker"] = DeepSort(max_age=30, n_init=2, embedder_gpu=False)
-        raw = detection.detect(data, confidence, True)
+        raw = detection.detect(data, confidence, True, encode=False)
         objects = raw["objects"]
         tracks = []
         if session["algorithm"] == "bytetrack":

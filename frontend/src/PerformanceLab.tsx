@@ -5,7 +5,7 @@ import {downloadBlob} from './studioExport'
 import {readPreferences} from './preferences'
 type Result={model:string;device:string;resolution:number;confidence:number;iou:number;repeats:number;load_ms:number;samples_ms:number[];mean_ms:number;min_ms:number;max_ms:number;throughput:number;count:number;objects:{label:string;confidence:number}[];annotated_image:string}
 type Hardware={cpu_percent:number;memory_percent:number;memory_total_gb:number;platform:string;architecture:string;acceleration:string}|null
-type Dashboard={engine_status:string;processed_frames:number}|null
+type Dashboard={engine_status:string;processed_frames:number;device?:string|null}|null
 const MODEL_HINT:Record<string,string>={'yolo11n.pt':'Nano · fastest','yolo11s.pt':'Small · balanced','yolo11m.pt':'Medium · most accurate'}
 
 function Ring({value,label,color,history}:{value:number|undefined;label:string;color:string;history:number[]}){
@@ -39,7 +39,7 @@ export default function PerformanceLab({hardware=null,dashboard=null,online=true
     <Ring value={hardware?.cpu_percent} label="CPU utilization" color="#42d8ef" history={cpuHist}/>
     <Ring value={hardware?.memory_percent} label="Memory utilization" color="#b39aff" history={memHist}/>
     <div className="pl39-facts">
-     {([[Cpu,'Platform',hardware?hardware.platform+' · '+hardware.architecture:'Unavailable'],[MemoryStick,'Installed RAM',hardware?hardware.memory_total_gb+' GB':'Unavailable'],[Zap,'Accelerator',accel],[HardDrive,'Engine',dashboard?dashboard.engine_status==='ready'?'Model loaded':dashboard.engine_status.replaceAll('_',' '):'Unavailable']] as const).map(([Icon,k,v])=><div key={k}><Icon size={14}/><small>{k}</small><b>{v}</b></div>)}
+     {([[Cpu,'Platform',hardware?hardware.platform+' · '+hardware.architecture:'Unavailable'],[MemoryStick,'Installed RAM',hardware?hardware.memory_total_gb+' GB':'Unavailable'],[Zap,'Accelerator',accel],[HardDrive,'Engine',dashboard?dashboard.engine_status==='ready'?'Model loaded'+(dashboard.device?' · '+dashboard.device.toUpperCase():''):dashboard.engine_status==='loading'?'Loading model…':dashboard.engine_status.replaceAll('_',' '):'Unavailable']] as const).map(([Icon,k,v])=><div key={k}><Icon size={14}/><small>{k}</small><b>{v}</b></div>)}
      <div className="pl39-devices"><small>Benchmark devices</small><span>{devices.length?devices.map(d=><em key={d} className={d==='cpu'?'':'accel'}>{d.toUpperCase()}</em>):<em>None reported</em>}</span></div>
     </div>
    </div>

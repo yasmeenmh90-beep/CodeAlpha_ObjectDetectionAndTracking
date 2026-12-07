@@ -1,4 +1,6 @@
 """VisionTrack API with image inference."""
+import os
+import threading
 from typing import Literal
 from app.services import tracking, analytics, benchmark
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -18,6 +20,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+def warm_model() -> None:
+    """Load YOLO in the background so the first studio frame does not stall for seconds."""
+    if os.environ.get("VISIONTRACK_WARMUP", "1") != "0":
+        threading.Thread(target=detection.warmup_safe, name="yolo-warmup", daemon=True).start()
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "version": settings.app_version, "phase": 20}
@@ -35,7 +44,9 @@ def dashboard() -> dict:
         "processed_frames": state["processed_frames"],
         "fps": None,
         "sessions": tracking.active_sessions(),
-        "engine_status": "ready" if state["installed"] else "not_initialized",
+        "engine_status": "ready" if state["installed"] and state["status"] != "loading"
+        else state["status"] if state["status"] in ("loading", "error") else "not_initialized",
+        "device": state["device"] if state["installed"] else None,
     }
 
 @app.get("/api/models")
