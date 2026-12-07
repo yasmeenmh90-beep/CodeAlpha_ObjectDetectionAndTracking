@@ -144,7 +144,7 @@ def detect(data, confidence, clean=False, encode=True, profile="standard", class
         objects = []
         for box in result.boxes:
             cls = int(box.cls.item())
-            objects.append({"label": result.names[cls],
+            objects.append({"label": str(result.names[cls]).lower(),  # e.g. Open Images "Person" -> "person" so rules/icons match
                             "confidence": round(float(box.conf.item()), 4),
                             "bbox": [round(float(v), 2) for v in box.xyxy[0].tolist()]})
         annotated = ""

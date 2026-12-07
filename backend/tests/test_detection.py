@@ -74,3 +74,15 @@ def test_custom_model_requires_names_and_passes_profile(monkeypatch):
     assert r.status_code == 200 and seen == {"profile": "custom", "classes": ("pen", "rose")}
     client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "open"})
     assert seen["profile"] == "open" and seen["classes"] == ()
+
+
+def test_labels_are_lower_case_for_any_model(monkeypatch):
+    import types
+    class Box:
+        def __init__(s): s.cls=types.SimpleNamespace(item=lambda:0); s.conf=types.SimpleNamespace(item=lambda:.9); s.xyxy=[types.SimpleNamespace(tolist=lambda:[1,2,3,4])]
+    class Model:
+        def predict(s,*a,**k): return [types.SimpleNamespace(boxes=[Box()],names={0:"Person"})]
+    monkeypatch.setattr(detection, "_profile_model", lambda profile, classes=(): Model())
+    buffer = io.BytesIO(); Image.new("RGB", (8, 8)).save(buffer, "JPEG")
+    out = detection.detect(buffer.getvalue(), 0.5, True, False)
+    assert out["objects"][0]["label"] == "person"
