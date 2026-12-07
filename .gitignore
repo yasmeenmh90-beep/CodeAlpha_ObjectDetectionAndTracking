@@ -16,3 +16,6 @@ storage/uploads/*
 storage/recordings/*
 storage/screenshots/*
 storage/exports/*
+# YOLOE text encoder downloaded on first Custom-mode use (~570 MB)
+backend/mobileclip*.ts
+mobileclip*.ts

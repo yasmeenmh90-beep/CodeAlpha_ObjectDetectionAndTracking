@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.5
     # "auto" picks CUDA, then Apple MPS, then CPU. Set DEVICE=cpu in backend/.env to force CPU.
     device: str = "auto"
+    # Open-vocabulary models (Ultralytics YOLOE) for objects outside COCO's 80 classes.
+    open_vocab_model: str = "yoloe-11s-seg-pf.pt"   # prompt-free: ~4,585 built-in classes
+    custom_vocab_model: str = "yoloe-11s-seg.pt"    # text prompts: detects the names you type
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

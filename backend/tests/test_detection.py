@@ -51,3 +51,26 @@ def test_dashboard_reports_loading_engine(monkeypatch):
     monkeypatch.setattr(detection, "snapshot", lambda: {"installed": True, "device": "mps", "status": "ready", "total_detections": 0, "processed_frames": 0})
     body = client.get("/api/dashboard").json()
     assert body["engine_status"] == "ready" and body["device"] == "mps"
+
+
+def test_parse_classes_cleans_and_limits():
+    assert detection.parse_classes(" Pen, rose ,,pen\nSun  Glasses ") == ("pen", "rose", "sun glasses")
+    assert detection.parse_classes("") == ()
+    import pytest
+    with pytest.raises(ValueError):
+        detection.parse_classes(",".join(f"o{i}" for i in range(21)))
+
+
+def test_custom_model_requires_names_and_passes_profile(monkeypatch):
+    assert client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "custom"}).status_code == 422
+    assert client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "nope"}).status_code == 422
+    seen = {}
+    def fake(data, confidence, clean=False, encode=True, profile="standard", classes=()):
+        seen.update(profile=profile, classes=classes)
+        return {"objects": [], "count": 0, "latency_ms": 1, "annotated_image": "", "width": 1, "height": 1}
+    monkeypatch.setattr(detection, "detect", fake)
+    monkeypatch.setattr("app.services.analytics.record_safe", lambda *a, **k: None)
+    r = client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "custom", "classes": "pen, Rose"})
+    assert r.status_code == 200 and seen == {"profile": "custom", "classes": ("pen", "rose")}
+    client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "open"})
+    assert seen["profile"] == "open" and seen["classes"] == ()

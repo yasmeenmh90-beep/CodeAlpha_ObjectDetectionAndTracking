@@ -13,6 +13,10 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
 _lock = threading.Lock()
 _model = None
+_extra = {}            # profile -> loaded YOLOE model ("open", "custom")
+_custom_classes = ()   # names currently encoded into the custom model
+PROFILES = ("standard", "open", "custom")
+MAX_CLASSES = 20
 _counts = Counter()
 _device = "cpu"
 _status = "idle"  # idle | loading | ready | error
@@ -71,6 +75,41 @@ def _ensure_model():
     return _model
 
 
+def parse_classes(text):
+    """Comma/newline separated object names -> unique, trimmed, lower-case tuple (max 20, 40 chars each)."""
+    seen = []
+    for part in str(text or "").replace("\n", ",").split(","):
+        name = " ".join(part.strip().lower().split())[:40]
+        if name and name not in seen:
+            seen.append(name)
+    if len(seen) > MAX_CLASSES:
+        raise ValueError(f"Use at most {MAX_CLASSES} object names.")
+    return tuple(seen)
+
+
+def _profile_model(profile, classes=()):
+    """Return the model for a profile. Caller must hold _lock."""
+    global _custom_classes
+    if profile == "standard":
+        return _ensure_model()
+    _ensure_model()  # resolves the device and keeps the standard model ready
+    from ultralytics import YOLOE
+    if profile == "open":
+        if "open" not in _extra:
+            _extra["open"] = YOLOE(settings.open_vocab_model)
+        return _extra["open"]
+    if not classes:
+        raise ValueError("Custom mode needs at least one object name.")
+    if "custom" not in _extra:
+        _extra["custom"] = YOLOE(settings.custom_vocab_model)
+    model = _extra["custom"]
+    if classes != _custom_classes:
+        # Encodes the names with YOLOE's text model; the first call downloads it (~570 MB).
+        model.set_classes(list(classes), model.get_text_pe(list(classes)))
+        _custom_classes = classes
+    return model
+
+
 def warmup():
     """Load the model and run one blank prediction so the first real frame is not a multi-second stall."""
     global _status
@@ -90,11 +129,13 @@ def warmup_safe():
         _log.exception("Model warm-up failed; the model will load on first inference instead")
 
 
-def detect(data, confidence, clean=False, encode=True):
+def detect(data, confidence, clean=False, encode=True, profile="standard", classes=()):
     global _status
+    if profile not in PROFILES:
+        raise ValueError("Unknown model profile.")
     image = decode_image(data)
     with _lock:
-        model = _ensure_model()
+        model = _profile_model(profile, tuple(classes))
         _status = "ready"
         start = time.perf_counter()
         result = model.predict(image, conf=confidence, device=_device,
@@ -116,6 +157,6 @@ def detect(data, confidence, clean=False, encode=True):
         _counts["images"] += 1
         _counts["detections"] += len(objects)
         return {"objects": objects, "count": len(objects),
-                "latency_ms": round(elapsed, 1), "device": _device,
+                "latency_ms": round(elapsed, 1), "device": _device, "profile": profile,
                 "width": image.width, "height": image.height, "clean_frame": clean,
                 "annotated_image": annotated}

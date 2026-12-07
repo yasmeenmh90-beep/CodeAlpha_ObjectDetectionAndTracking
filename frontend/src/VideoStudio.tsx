@@ -43,6 +43,9 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const [fps,setFps]=useState(0)
  const [fileName,setFileName]=useState('')
  const [frames,setFrames]=useState(0),[startedAt,setStartedAt]=useState<number|null>(null)
+ // Detector profile for Detection Studio (kept in its own key so Settings saves never overwrite it).
+ const [detector,setDetector]=useState<{model:'standard'|'open'|'custom';classes:string}>(()=>{try{const d=JSON.parse(localStorage.getItem('visiontrack.detector')??'{}');return {model:['open','custom'].includes(d.model)?d.model:'standard',classes:typeof d.classes==='string'?d.classes.slice(0,1000):'pen, rose, earphone, sunglasses'}}catch{return {model:'standard',classes:'pen, rose, earphone, sunglasses'}}})
+ const changeDetector=(d:{model:'standard'|'open'|'custom';classes:string})=>{setDetector(d);try{localStorage.setItem('visiontrack.detector',JSON.stringify(d))}catch{/* session only */}}
  const [marks,setMarks]=useState<{t:number;count:number}[]>([]),[fileInfo,setFileInfo]=useState<{size:number;type:string}|null>(null),[dims,setDims]=useState<{w:number;h:number}|null>(null),[dragging,setDragging]=useState(false)
  const [confidence,setConfidence]=useState(()=>readPreferences().confidence)
  function stop(){pausedRef.current=false;setPaused(false);generation.current++;request.current?.abort();closeSession();setRunning(false);setFps(0);video.current?.pause()}
@@ -81,7 +84,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
     const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,'image/jpeg',.85))
     if(!blob)throw Error('Frame capture failed')
     if(token!==generation.current)break
-    const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence));body.append('clean','true')
+    const body=new FormData();body.append('file',blob,'frame.jpg');body.append('confidence',String(confidence));body.append('clean','true');if(!tracking&&!zones&&detector.model!=='standard'){body.append('model',detector.model);body.append('classes',detector.classes)}
     const controller=new AbortController();request.current=controller
     const response=await fetch(tracking?'/api/tracking/sessions/'+session.current+'/frame':'/api/detect/image',{method:'POST',body,signal:controller.signal})
     if(!response.ok){const message=await response.text();let detail=message;try{detail=JSON.parse(message).detail??message}catch{/* non-JSON error */}throw Error(typeof detail==='string'?`Inference failed (${response.status}): ${detail.slice(0,300)}`:`Inference failed (${response.status})`)}
@@ -96,12 +99,17 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  }
  const deck=!zones&&!compact
  const releaseCamera=()=>{stop();stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;setReady(false)}
- const startBtn=<button className="detect-button" disabled={!ready||running} onClick={()=>void start()}><Play size={14}/>Start detection</button>
+ const customEmpty=detector.model==='custom'&&!detector.classes.split(',').some(x=>x.trim())
+ const startBtn=<button className="detect-button" disabled={!ready||running||(!tracking&&!zones&&customEmpty)} onClick={()=>void start()}><Play size={14}/>Start detection</button>
  const stopBtn=<button className="detect-button stop" disabled={!running} onClick={stop}><Square size={13}/>Stop detection</button>
  const releaseBtn=<button className="secondary-button" disabled={!ready&&!running} onClick={releaseCamera}><Power size={14}/>Release camera</button>
  const fullscreenBtn=<button className="secondary-button" onClick={async e=>{const panel=e.currentTarget.closest(zones?'.zone24-layout':'.panel');try{if(document.fullscreenElement)await document.exitFullscreen();else if(panel)await panel.requestFullscreen()}catch{setError('Fullscreen unavailable')}}}><Maximize size={14}/>Fullscreen</button>
  const filePicker=<label className={'file30'+(running?' disabled':'')}><input type="file" accept="video/*" disabled={running} onChange={e=>{const f=e.target.files?.[0];if(f){setFileName(f.name);load(f)}}}/><span className="file30-btn"><Upload size={14}/>Choose video</span><span className="file30-name" title={fileName}>{fileName||'No file selected'}</span></label>
  const algorithmSelect=<label className="confidence">Tracking algorithm<select value={algorithm} disabled={running} onChange={e=>setAlgorithm(e.target.value==='deep_sort'?'deep_sort':'bytetrack')}><option value="bytetrack">ByteTrack</option><option value="deep_sort">Deep SORT</option></select></label>
+ const pickModel=(m:'standard'|'open'|'custom')=>{changeDetector({...detector,model:m});if(m!=='standard'&&confidence>.3)setConfidence(.25);if(m==='standard'&&confidence<.3)setConfidence(.5)}
+ const modelPicker=<div className="det41"><label className="confidence">Model<select value={detector.model} disabled={running} onChange={e=>pickModel(e.target.value==='open'?'open':e.target.value==='custom'?'custom':'standard')}><option value="standard">Standard · 80 COCO classes · fastest</option><option value="open">Everyday objects · 4,585 classes</option><option value="custom">Custom · objects you name</option></select></label></div>
+ const modelHint=detector.model==='open'?'Open-vocabulary YOLOE: also returns scene labels (e.g. "floor"). Scores are lower than Standard, so ~25% confidence works best. First use downloads ~28 MB.':detector.model==='custom'?'Only these names are searched. Scores are lower than Standard, so start around 25% confidence. First use downloads the text encoder (~570 MB, once).':''
+ const modelRow=!tracking&&detector.model!=='standard'?<div className="det41-row">{detector.model==='custom'&&<label className="det41-classes">Objects to find<input value={detector.classes} maxLength={1000} disabled={running} placeholder="pen, rose, earphone, sunglasses" onChange={e=>changeDetector({...detector,classes:e.target.value})}/></label>}<small className="det41-hint">{modelHint}</small></div>:null
  const confidenceSlider=<label className="confidence">Confidence {Math.round(confidence*100)}%<input type="range" min=".05" max=".95" step=".05" value={confidence} disabled={running} onChange={e=>setConfidence(Number(e.target.value))}/></label>
  const sourceEl=<div className={'cinema-source'+(deck?' deck30-source':'')+(ready?' is-ready':'')} hidden={(compact||zones&&!!result)&&!preview}><video ref={video} muted playsInline controls={!camera&&!running} onLoadedData={()=>{if(video.current&&!camera){video.current.playbackRate=speed;setDims({w:video.current.videoWidth,h:video.current.videoHeight})}setReady(true);setDuration(Number.isFinite(video.current?.duration)?video.current!.duration:0)}} onTimeUpdate={()=>setPosition(video.current?.currentTime??0)} onError={()=>{stop();setReady(false);setError('Video cannot be decoded by this browser')}}/>{deck&&!ready&&<div className="deck30-empty">{camera?<Camera size={22}/>:<Film size={22}/>}<span>{camera?'Camera preview appears here':'Video preview appears here'}</span></div>}</div>
  const togglePause=async()=>{const v=video.current;if(!v)return;if(pausedRef.current){try{await v.play();pausedRef.current=false;setPaused(false)}catch{setError('Playback failed')}}else{pausedRef.current=true;setPaused(true);v.pause();setFps(0)}}
@@ -149,7 +157,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
   const hasDrawing=config.regions.length>0||!!config.line
   const zsteps=[{label:camera?'Enable camera':'Choose or drop a video',done:ready},{label:'Process a frame, then stop',done:!!result},{label:'Draw zones or a counting line',done:hasDrawing},{label:'Start detection to count',done:running&&hasDrawing}]
   const next=zsteps.findIndex(st=>!st.done)
-  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><MapPinned size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame… (a few seconds if the model is still loading)':ready?(camera?'Camera ready':'Video loaded')+' — start detection to get a frame':camera?'Camera is off':'Drop a video here'}</b><ol>{zsteps.map((st,k)=><li key={st.label} className={st.done?'done':k===next?'next':''}><span>{st.done?<Check size={12}/>:k+1}</span>{st.label}</li>)}</ol>{!ready&&(camera?<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>:filePicker)}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>Zones are drawn on a processed frame, then counted on every sampled frame</small></div>
+  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><MapPinned size={32}/></div><b>{dragging?'Drop to load video':running?(!tracking&&detector.model!=='standard'?'Preparing the open-vocabulary model… the first frame can take a while (downloads on first use)':'Waiting for the first processed frame… (a few seconds if the model is still loading)'):ready?(camera?'Camera ready':'Video loaded')+' — start detection to get a frame':camera?'Camera is off':'Drop a video here'}</b><ol>{zsteps.map((st,k)=><li key={st.label} className={st.done?'done':k===next?'next':''}><span>{st.done?<Check size={12}/>:k+1}</span>{st.label}</li>)}</ol>{!ready&&(camera?<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>:filePicker)}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>Zones are drawn on a processed frame, then counted on every sampled frame</small></div>
   return <div className="zone22-layout zone23-layout zone24-layout zone35"><div className="panel pro-studio workspace21 zone22-video live32 zone35-main">
    <div className="live32-bar zone35-bar">
     <div className="live32-bar-source">{camera?<button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}><Camera size={15}/>{ready?'Camera active':'Enable camera'}</button>:filePicker}</div>
@@ -169,7 +177,7 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  }
  if(deck&&!camera){
   const steps=[{label:'Choose or drop a video',done:ready},{label:'Start detection',done:running||marks.length>0},{label:tracking?'Follow IDs and review the timeline':'Review objects on the timeline',done:marks.length>0}]
-  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><FileVideo size={32}/></div><b>{dragging?'Drop to load video':running?'Waiting for the first processed frame… (a few seconds if the model is still loading)':ready?'Video loaded — start detection':'Drop a video here'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running&&!marks.length)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&filePicker}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>MP4, WebM or MOV · decoded in your browser, frames sent to the local backend</small></div>
+  const empty=<div className={'live32-empty vi33-drop'+(dragging?' over':'')}><div className="live32-reticle"><FileVideo size={32}/></div><b>{dragging?'Drop to load video':running?(!tracking&&detector.model!=='standard'?'Preparing the open-vocabulary model… the first frame can take a while (downloads on first use)':'Waiting for the first processed frame… (a few seconds if the model is still loading)'):ready?'Video loaded — start detection':'Drop a video here'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running&&!marks.length)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&filePicker}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}<small>MP4, WebM or MOV · decoded in your browser, frames sent to the local backend</small></div>
   const info=<div className="live32-card vi33-info"><div className="live32-card-head"><b>Source file</b><small>{fileInfo?.type.replace('video/','').toUpperCase()||'—'}</small></div>
    <div className="vi33-name" title={fileName}><FileVideo size={14}/>{fileName||'No file selected'}</div>
    <div className="live32-session"><div><small>Duration</small><b>{duration?mmss(duration):'—'}</b></div><div><small>Resolution</small><b>{dims?dims.w+'×'+dims.h:'—'}</b></div><div><small>File size</small><b>{fileInfo?(fileInfo.size/1048576).toFixed(1)+' MB':'—'}</b></div><div><small>Busiest moment</small><b>{busiest?mmss(busiest.t)+' · '+busiest.count:'—'}</b></div></div>
@@ -177,9 +185,10 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
   return <div><div className={"panel pro-studio workspace21 live32 vi33 "+(tracking?"motion-workspace trk34":"detection-workspace")}>
    <div className="live32-bar">
     <div className="live32-bar-source">{filePicker}</div>
-    {tracking&&<div className="live32-bar-algo">{algorithmSelect}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
+    {tracking?<div className="live32-bar-algo">{algorithmSelect}</div>:<div className="live32-bar-model">{modelPicker}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
     <div className="live32-bar-actions">{startBtn}{stopBtn}{fullscreenBtn}</div>
    </div>
+   {modelRow}
    {error&&<p role="alert" className="detect-error">{error}</p>}
    <div className="live32-stage">
     <div className="live32-view" onDragOver={e=>{if(!running){e.preventDefault();setDragging(true)}}} onDragLeave={()=>setDragging(false)} onDrop={acceptDrop}>
@@ -194,13 +203,14 @@ export default function VideoStudio({camera,tracking=false,zones=false,deviceId,
  const stage=deck&&camera
  if(stage){
   const steps=[{label:'Enable camera',done:ready},{label:'Start detection',done:running},{label:tracking?'Objects get persistent IDs and trails':'Objects appear with boxes and labels',done:!!result}]
-  const empty=<div className="live32-empty"><div className="live32-reticle"><ScanEye size={34}/></div><b>{running?'Waiting for the first processed frame… (a few seconds if the model is still loading)':ready?'Camera ready — start detection':'Camera is off'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}</div>
+  const empty=<div className="live32-empty"><div className="live32-reticle"><ScanEye size={34}/></div><b>{running?(!tracking&&detector.model!=='standard'?'Preparing the open-vocabulary model… the first frame can take a while (downloads on first use)':'Waiting for the first processed frame… (a few seconds if the model is still loading)'):ready?'Camera ready — start detection':'Camera is off'}</b><ol>{steps.map((st,i)=><li key={st.label} className={st.done?'done':(i===0&&!ready)||(i===1&&ready&&!running)?'next':''}><span>{st.done?<Check size={12}/>:i+1}</span>{st.label}</li>)}</ol>{!ready&&<button className="detect-button" onClick={()=>void openCamera()}><Camera size={15}/>Enable camera</button>}{ready&&!running&&<button className="detect-button" onClick={()=>void start()}><Play size={14}/>Start detection</button>}</div>
   return <div><div className={"panel pro-studio workspace21 live32 "+(tracking?"motion-workspace trk34":"detection-workspace")}>
    <div className="live32-bar">
     <div className="live32-bar-source"><button className="detect-button" disabled={running||ready} onClick={()=>void openCamera()}><Camera size={15}/>{ready?'Camera active':'Enable camera'}</button></div>
-    {tracking&&<div className="live32-bar-algo">{algorithmSelect}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
+    {tracking?<div className="live32-bar-algo">{algorithmSelect}</div>:<div className="live32-bar-model">{modelPicker}</div>}<div className="live32-bar-conf">{confidenceSlider}</div>
     <div className="live32-bar-actions">{startBtn}{stopBtn}{releaseBtn}{fullscreenBtn}</div>
    </div>
+   {modelRow}
    {error&&<p role="alert" className="detect-error">{error}</p>}
    <div className="live32-stage">
     <div className="live32-view"><TrackingViewport compact={false} tracking={tracking} key={runId} result={result} fps={fps} running={running} emptyState={empty}/></div>

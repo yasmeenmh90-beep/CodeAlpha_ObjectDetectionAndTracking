@@ -55,7 +55,8 @@ def models() -> dict:
         "default_model": settings.model_name,
         "confidence_threshold": settings.confidence_threshold,
         "installed": detection.snapshot()["installed"],
-        "message": "Model loads on first image inference.",
+        "message": "Standard model loads at startup; open-vocabulary models load on first use.",
+        "profiles": {"standard": settings.model_name, "open": settings.open_vocab_model, "custom": settings.custom_vocab_model},
     }
 
 
@@ -64,12 +65,20 @@ async def detect_image(
     file: UploadFile = File(...),
     confidence: float = Form(0.5, ge=0.05, le=0.95),
     clean: bool = Form(False),
+    model: Literal["standard", "open", "custom"] = Form("standard"),
+    classes: str = Form("", max_length=1000),
 ):
     try:
         data = await file.read(detection.MAX_BYTES + 1)
         if len(data) > detection.MAX_BYTES:
             raise HTTPException(413, "Image exceeds 10 MB.")
-        result = await run_in_threadpool(detection.detect, data, confidence, True) if clean else await run_in_threadpool(detection.detect, data, confidence)
+        if model != "standard":
+            names = detection.parse_classes(classes) if model == "custom" else ()
+            if model == "custom" and not names:
+                raise HTTPException(422, "Custom mode needs at least one object name.")
+            result = await run_in_threadpool(lambda: detection.detect(data, confidence, clean, True, model, names))
+        else:
+            result = await run_in_threadpool(detection.detect, data, confidence, True) if clean else await run_in_threadpool(detection.detect, data, confidence)
         await run_in_threadpool(analytics.record_safe, 'detection', result)
         return result
     except ValueError as exc:
