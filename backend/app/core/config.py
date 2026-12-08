@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     # Open-vocabulary models (Ultralytics YOLOE) for objects outside COCO's 80 classes.
     open_vocab_model: str = "yoloe-11s-seg-pf.pt"   # prompt-free: ~4,585 built-in classes
     custom_vocab_model: str = "yoloe-11s-seg.pt"    # text prompts: detects the names you type
+    # Your own trained model (see backend/training/README.md). Runs alongside the standard model.
+    my_objects_model: str = "models/my_objects.pt"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

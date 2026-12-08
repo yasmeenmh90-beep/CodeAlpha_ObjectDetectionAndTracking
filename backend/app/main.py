@@ -56,7 +56,9 @@ def models() -> dict:
         "confidence_threshold": settings.confidence_threshold,
         "installed": detection.snapshot()["installed"],
         "message": "Standard model loads at startup; open-vocabulary models load on first use.",
-        "profiles": {"standard": settings.model_name, "open": settings.open_vocab_model, "custom": settings.custom_vocab_model},
+        "profiles": {"standard": settings.model_name, "open": settings.open_vocab_model, "custom": settings.custom_vocab_model,
+                     "mine": settings.my_objects_model},
+        "my_objects_ready": detection.my_objects_path().is_file(),
     }
 
 
@@ -65,7 +67,7 @@ async def detect_image(
     file: UploadFile = File(...),
     confidence: float = Form(0.5, ge=0.05, le=0.95),
     clean: bool = Form(False),
-    model: Literal["standard", "open", "custom"] = Form("standard"),
+    model: Literal["standard", "open", "custom", "mine"] = Form("standard"),
     classes: str = Form("", max_length=1000),
 ):
     try:

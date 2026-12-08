@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 from collections import Counter
+from pathlib import Path
 
 from PIL import Image, ImageOps
 from app.core.config import settings
@@ -13,9 +14,10 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
 _lock = threading.Lock()
 _model = None
-_extra = {}            # profile -> loaded YOLOE model ("open", "custom")
+_extra = {}            # profile -> loaded extra model ("open", "custom", "mine")
 _custom_classes = ()   # names currently encoded into the custom model
-PROFILES = ("standard", "open", "custom")
+PROFILES = ("standard", "open", "custom", "mine")
+MERGE_IOU = 0.5        # a standard box overlapping a "my objects" box this much is the same object
 MAX_CLASSES = 20
 _counts = Counter()
 _device = "cpu"
@@ -87,12 +89,26 @@ def parse_classes(text):
     return tuple(seen)
 
 
+def my_objects_path():
+    """Resolve the trained model path; relative paths are relative to the backend folder."""
+    path = Path(settings.my_objects_model).expanduser()
+    return path if path.is_absolute() else Path(__file__).resolve().parents[2] / path
+
+
 def _profile_model(profile, classes=()):
     """Return the model for a profile. Caller must hold _lock."""
     global _custom_classes
     if profile == "standard":
         return _ensure_model()
     _ensure_model()  # resolves the device and keeps the standard model ready
+    if profile == "mine":
+        if "mine" not in _extra:
+            path = my_objects_path()
+            if not path.is_file():
+                raise ValueError(f"Trained model not found at {path}. Copy my_objects.pt there (see backend/training/README.md).")
+            from ultralytics import YOLO
+            _extra["mine"] = YOLO(str(path))
+        return _extra["mine"]
     from ultralytics import YOLOE
     if profile == "open":
         if "open" not in _extra:
@@ -129,6 +145,47 @@ def warmup_safe():
         _log.exception("Model warm-up failed; the model will load on first inference instead")
 
 
+def _objects(result):
+    objects = []
+    for box in result.boxes:
+        cls = int(box.cls.item())
+        objects.append({"label": str(result.names[cls]).lower(),  # e.g. Open Images "Person" -> "person" so rules/icons match
+                        "confidence": round(float(box.conf.item()), 4),
+                        "bbox": [round(float(v), 2) for v in box.xyxy[0].tolist()]})
+    return objects
+
+
+def _iou(a, b):
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+def merge_objects(standard, mine, iou=MERGE_IOU):
+    """Standard (COCO) boxes plus trained boxes; the trained label wins where both see the same object.
+
+    Example: COCO calls the pen "toothbrush" and the trained model calls it "pen" -> keep only "pen".
+    """
+    kept = [o for o in standard if all(_iou(o["bbox"], m["bbox"]) < iou for m in mine)]
+    return kept + [dict(m, source="mine") for m in mine]
+
+
+def _draw(image, objects):
+    """Plot merged boxes (BGR array) for profiles that combine two models."""
+    import cv2
+    import numpy as np
+    canvas = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
+    for o in objects:
+        x1, y1, x2, y2 = (int(v) for v in o["bbox"])
+        colour = (160, 0, 255) if o.get("source") == "mine" else (255, 160, 0)
+        cv2.rectangle(canvas, (x1, y1), (x2, y2), colour, 2)
+        cv2.putText(canvas, f'{o["label"]} {o["confidence"]:.2f}', (x1 + 3, max(14, y1 - 5)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 2)
+    return canvas
+
+
 def detect(data, confidence, clean=False, encode=True, profile="standard", classes=()):
     global _status
     if profile not in PROFILES:
@@ -140,17 +197,18 @@ def detect(data, confidence, clean=False, encode=True, profile="standard", class
         start = time.perf_counter()
         result = model.predict(image, conf=confidence, device=_device,
                                 imgsz=640, max_det=300, verbose=False)[0]
+        objects = _objects(result)
+        if profile == "mine":
+            base = _ensure_model().predict(image, conf=confidence, device=_device,
+                                           imgsz=640, max_det=300, verbose=False)[0]
+            objects = merge_objects(_objects(base), objects)
         elapsed = (time.perf_counter() - start) * 1000
-        objects = []
-        for box in result.boxes:
-            cls = int(box.cls.item())
-            objects.append({"label": str(result.names[cls]).lower(),  # e.g. Open Images "Person" -> "person" so rules/icons match
-                            "confidence": round(float(box.conf.item()), 4),
-                            "bbox": [round(float(v), 2) for v in box.xyxy[0].tolist()]})
         annotated = ""
         if encode:
             import cv2
-            ok, encoded = cv2.imencode(".jpg", (cv2.cvtColor(__import__("numpy").asarray(image), cv2.COLOR_RGB2BGR) if clean else result.plot()), [cv2.IMWRITE_JPEG_QUALITY, 85])
+            frame = (cv2.cvtColor(__import__("numpy").asarray(image), cv2.COLOR_RGB2BGR) if clean
+                     else _draw(image, objects) if profile == "mine" else result.plot())
+            ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
             if not ok:
                 raise RuntimeError("Image encoding failed")
             annotated = "data:image/jpeg;base64," + base64.b64encode(encoded.tobytes()).decode("ascii")
