@@ -9,6 +9,8 @@
 frontend/node_modules/
 frontend/dist/
 *.pt
+# the trained "My objects" model ships with the repo (~5 MB)
+!backend/models/my_objects.pt
 *.pth
 *.onnx
 *.db
@@ -19,3 +21,4 @@ storage/exports/*
 # YOLOE text encoder downloaded on first Custom-mode use (~570 MB)
 backend/mobileclip*.ts
 mobileclip*.ts
+backend/training/runs/
