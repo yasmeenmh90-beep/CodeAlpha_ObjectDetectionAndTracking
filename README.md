@@ -1,47 +1,119 @@
 # VisionTrack AI · Ultimate Edition
 
-**Local-first visual intelligence workstation | CodeAlpha AI Internship · Task 04**
+**Real-time object detection, tracking and spatial analytics | CodeAlpha AI Internship · Task 04**
 
 [![CI](https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking/actions/workflows/ci.yml/badge.svg)](https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking/actions)
 ![Python](https://img.shields.io/badge/Python-3.12-e2bd77?style=flat-square)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-63d9a6?style=flat-square)
 ![React](https://img.shields.io/badge/React-19-42d8ef?style=flat-square)
-![YOLO](https://img.shields.io/badge/YOLO-11-b39aff?style=flat-square)
+![YOLO](https://img.shields.io/badge/YOLO-11%20%7C%20YOLOE-b39aff?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-56%20passing-fa8d9e?style=flat-square)
 
-Object detection, sampled video tracking, spatial analytics and local reporting in a premium customizable workstation.
+VisionTrack AI is a local computer vision workstation. It detects objects from a webcam or video file, tracks them across frames, counts them in zones and turns every session into analytics. It ships with **its own custom-trained YOLO11 model** for personal objects, which runs alongside the standard 80-class model.
+
+<p align="center">
+  <img src="docs/media/webcam-my-objects.gif" alt="Live webcam detection of personal objects with the custom-trained model" width="85%">
+</p>
+
+## Highlights
+
+- 🎯 **Live detection** from the browser webcam or a video file, with boxes, labels, confidence, FPS and latency on every frame
+- 🧠 **Custom-trained model** for 8 personal objects (AirPods, Apple Watch, sunglasses, perfume, water bottle, flower, pen, book), fused with YOLO11's 80 COCO classes
+- 🔍 **Open-vocabulary detection** with YOLOE: type any object name, or use the prompt-free model with about 4,585 classes
+- 🧭 **Multi-object tracking** with ByteTrack or Deep SORT: persistent IDs, trajectories and a live track roster
+- 📍 **Zone Intelligence**: polygon zones, counting lines, entries and exits, dwell time, occupancy history, heatmaps and restricted-area alerts
+- 📊 **Analytics**: class and time filters, detection heatmap, latency buckets, confidence charts, session reports and CSV/JSON export
+- 📹 **Multi-Camera** wall with up to four sources and a combined alert feed
+- ⚡ **Performance Lab**: YOLO11 n/s/m benchmarks on CPU, CUDA and Apple MPS with live CPU, memory and accelerator telemetry
+- 🚀 Automatic GPU selection (CUDA → Apple MPS → CPU) and model warm-up at startup, so the camera starts instantly
+
+## Demo
+
+| Live webcam: custom-trained objects | Video file detection |
+|---|---|
+| ![iPhone detected on the webcam](docs/media/webcam-iphone.jpg) | ![Street video with detected vehicles and people](docs/media/video-detection.jpg) |
+| ![Perfume detected by the custom model](docs/media/webcam-perfume.jpg) | ![Flower detected by the custom model](docs/media/webcam-flower.jpg) |
+
+**Tracking Lab**: persistent IDs and a live roster in a busy scene
+
+<p align="center"><img src="docs/media/tracking-lab.gif" alt="Tracking Lab with ByteTrack IDs" width="85%"></p>
+
+**Zone Intelligence**: zones, counting and occupancy on a crowded crossing
+
+<p align="center"><img src="docs/media/zone-intelligence.gif" alt="Zone Intelligence counting people and vehicles" width="85%"></p>
+
+| Zone analytics | Multi-Camera wall |
+|---|---|
+| ![Zone occupancy and alerts](docs/media/zone-analytics.jpg) | ![Two tracked sources side by side](docs/media/multi-camera.jpg) |
+| **Analytics** | **Overview** |
+| ![Intelligence Analytics dashboard](docs/media/analytics.jpg) | ![Overview with detection totals and host telemetry](docs/media/overview-live.jpg) |
 
 ## Workspaces
 
 | Workspace | Capability |
 |---|---|
-| Overview | Mission control, stored activity and host telemetry |
-| Detection Studio | Object detection from the browser camera or a local video file (playback, detection timeline, annotated export) |
-| Tracking Lab | ByteTrack / Deep SORT, IDs, trajectories and inspector |
-| Zone Intelligence | Polygon zones, crossing counts, dwell and heatmaps |
-| Analytics | Date/class filters, confidence and session reports |
-| Performance Lab | YOLO11 n/s/m benchmarks on CPU/CUDA/MPS with live CPU, memory and accelerator telemetry |
-| Detection History | SQLite event ledger and export |
-| Multi-Camera | Up to four sources and local smart alerts |
-| Settings | Six themes, preferences and JSON configuration |
+| Overview | Mission control: detection totals, class breakdown, latest frame, live feed and host telemetry |
+| Detection Studio | Webcam and video file detection in one place: drag-and-drop upload, playback, detection timeline, snapshots and annotated export |
+| Tracking Lab | ByteTrack / Deep SORT, persistent IDs, trajectories, track roster and inspector |
+| Zone Intelligence | Polygon zones, counting lines, entries and exits, dwell, occupancy history, heatmaps and alerts |
+| Analytics | Date, class and pipeline filters, heatmap, latency and confidence charts, session reports and CSV/JSON export |
+| Performance Lab | YOLO11 n/s/m benchmarks on CPU/CUDA/MPS, speed comparison table and live CPU, memory and accelerator telemetry |
+| Detection History | SQLite event ledger with search and export |
+| Multi-Camera | Up to four sources, per-channel tracking and a smart alert feed |
+| Settings | Six themes, accent colours, density, presets, keyboard shortcuts, and backup and restore |
+
+## Detection models
+
+Choose the model in **Detection Studio → Model**.
+
+| Mode | What it detects | Best for |
+|---|---|---|
+| **Standard** | YOLO11, 80 COCO classes (people, vehicles, phones, laptops, books, cups…) | Fastest, everyday scenes |
+| **Standard + My objects** | YOLO11 plus the custom-trained model for personal objects | Your own items on the webcam |
+| **Everyday objects** | YOLOE prompt-free, about 4,585 classes | Wide vocabulary with no typing |
+| **Custom** | YOLOE with the object names you type | Any object, no retraining |
+| Open Images V7 | `MODEL_NAME=yolov8s-oiv7.pt` in `backend/.env`, 601 classes | Bigger fixed vocabulary |
+
+## Custom-trained model
+
+`backend/models/my_objects.pt` is a YOLO11n model trained end to end in this project:
+
+1. **Data collection**: a recorded video of 8 personal objects, sampled at 3 frames per second, plus a reference photo of each object
+2. **Labelling**: boxes proposed automatically with YOLOE visual prompts, then reviewed and corrected by hand (171 labelled images)
+3. **Training**: YOLO11n fine-tuned for 40 epochs at 640 px with rotation, scale and brightness augmentation
+4. **Result**: **0.92 mAP50 / 0.79 mAP50-95** on held-out frames, with recall of 0.99 or higher on every class
+5. **Fusion**: a merge layer runs both models on each frame. Where they box the same object, the trained label replaces COCO look-alikes (for example "toothbrush" becomes "pen"), while COCO keeps the classes it knows best, such as people, phones and books
+
+Per-class metrics and retraining steps are in [backend/training/README.md](backend/training/README.md). To retrain on new objects:
+
+```bash
+cd backend
+python training/train_my_objects.py path/to/dataset/data.yaml --epochs 40
+```
 
 ## Architecture
 
 ```mermaid
 flowchart LR
- A[Camera or video] --> B[React sampled frames]
+ A[Webcam or video] --> B[React sampled frames]
  B --> C[FastAPI]
- C --> D[YOLO11 inference]
- D --> E[ByteTrack or Deep SORT]
- D --> F[SQLite events]
+ C --> D[YOLO11 standard model]
+ C --> K[Custom-trained model]
+ C --> L[YOLOE open vocabulary]
+ D --> M[Merge layer and label aliases]
+ K --> M
+ L --> M
+ M --> E[ByteTrack or Deep SORT]
+ M --> F[SQLite events]
  E --> F
- E --> G[SVG overlays and zone analytics]
- F --> H[Reports and mission control]
- G --> I[Canvas snapshot and recording]
- C --> J[Model benchmark]
+ E --> G[Overlays and zone analytics]
+ F --> H[Analytics and Overview]
+ C --> J[Performance Lab benchmarks]
 ```
 
-## Run locally (no Docker)
+## Run locally
 
-Requirements: Python 3.12, Node.js 22, supported browser and internet for initial model weights.
+Requirements: Python 3.12, Node.js 22 and a modern browser. Model weights download automatically on first use.
 
 ```bash
 git clone https://github.com/yasmeenmh90-beep/CodeAlpha_ObjectDetectionAndTracking.git
@@ -52,7 +124,7 @@ python -m pip install -r requirements-vision.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8004
 ```
 
-In a second terminal from the repository root:
+In a second terminal, from the repository root:
 
 ```bash
 cd frontend
@@ -60,42 +132,47 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5174. API documentation: http://127.0.0.1:8004/docs.
+Open http://127.0.0.1:5174. The API documentation is at http://127.0.0.1:8004/docs.
 
-## Troubleshooting: slow or inaccurate camera detection
+## Configuration
 
-- **First frame is slow.** The backend now loads YOLO in the background at startup. Wait until the header/Overview shows *Model loaded* before pressing Start. Set `VISIONTRACK_WARMUP=0` to disable this.
-- **Choose the device.** By default the backend uses CUDA, then Apple MPS, then CPU. Add `DEVICE=cpu` (or `mps`, `cuda`) to `backend/.env` and restart the backend. Performance Lab shows the active device and lets you run the same image on CPU and MPS: if the detected objects differ, keep `DEVICE=cpu`.
-- **Objects outside COCO (pen, rose, earphones, sunglasses…).** The standard YOLO11 model only knows COCO's 80 classes. In Detection Studio choose **Model → Everyday objects** (YOLOE prompt-free, ~4,585 classes, also returns scene labels) or **Custom** and type the names to find. Open-vocabulary scores are lower, so use about 25 % confidence; Custom downloads YOLOE's text encoder (~570 MB) on first use, and both modes are roughly 4× slower than the standard model. Tracking, Zones and Multi-Camera keep using the standard model.
-- **Accuracy.** `yolo11n` is the fastest but least accurate model and can mislabel partly visible people. Set `MODEL_NAME=yolo11s.pt` in `backend/.env` for better accuracy at roughly twice the latency, and try a confidence of 0.3–0.4 for small or distant objects.
-- **Bigger fixed vocabulary, no typing.** Set `MODEL_NAME=yolov8s-oiv7.pt` (or `yolov8m-oiv7.pt`) in `backend/.env` to use Ultralytics' Open Images V7 model: 601 classes including rose, flower, drink and headphones, roughly 5–10× slower than `yolo11n`. Small hand-held items such as pens, AirPods or sunglasses can still be missed in dim light.
-- **Your own objects (trained).** Detection Studio → **Model → Standard + My objects** runs the standard model plus a small YOLO11n model fine-tuned on eight personal objects: book, water bottle, pen, sunglasses, flower, Apple Watch, AirPods and perfume (`backend/models/my_objects.pt`). The trained "book" class is switched off by default (`MY_OBJECTS_IGNORE=book`) because it also fired on phones and dark pillows; books still come from the standard model. Where both models box the same object, the trained label replaces COCO look-alikes (so a pen is no longer reported as "toothbrush"), while other COCO classes such as "cell phone" keep their box when they are at least as confident. It was trained on one phone video of these specific items in one room, so expect it to work best on the same items and to miss look-alikes or new settings. See [backend/training/README.md](backend/training/README.md) to retrain with more videos or other objects.
-- **Lighting and distance.** Front-lit scenes with the whole object in view give the best results; very close faces or backlit windows reduce confidence.
+Copy `backend/.env.example` to `backend/.env` and restart the backend after changes.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MODEL_NAME` | `yolo11n.pt` | Standard model: `yolo11s.pt` / `yolo11m.pt` for higher accuracy, `yolov8s-oiv7.pt` for 601 classes |
+| `DEVICE` | `auto` | `auto` (CUDA → MPS → CPU), `cpu`, `mps` or `cuda` |
+| `VISIONTRACK_WARMUP` | `1` | Load the model at startup so the first frame is instant |
+| `MY_OBJECTS_IGNORE` | `book` | Trained classes to leave to the standard model |
+| `LABEL_ALIASES` | `cell phone=iPhone` | Rename labels everywhere (comma separated `from=to` pairs) |
+
+Tips: wait for *Model loaded* in the header before starting the camera, use about 25 % confidence with the YOLOE modes, and keep objects front-lit and fully in view for the highest confidence.
 
 ## Verification
 
 ```bash
 # backend (activated environment)
-python -m pytest -q
-python -m ruff check app tests
+python -m pytest -q          # 37 tests
+python -m ruff check app tests training
 # frontend
-npm test
+npm test                     # 19 tests
 npm run build
 ```
 
-CI checks API contracts, mocked inference, analytics, geometry, preferences and TypeScript production build. Real model inference, physical cameras, recording, browser appearance and performance require local acceptance testing.
+CI runs the API contract, inference merge, analytics, geometry and preference tests, linting and the TypeScript production build on every push.
 
-## Showcase and submission
+## Documentation
 
-- [Final audit and acceptance checklist](docs/FINAL-AUDIT.md)
-- [Actual screenshot capture workflow](docs/SCREENSHOTS.md)
-- [Five-minute demo script](docs/DEMO.md)
+- [Custom model: training and metrics](backend/training/README.md)
 - [API documentation](docs/API.md)
+- [Five-minute demo script](docs/DEMO.md)
+- [Final audit and acceptance checklist](docs/FINAL-AUDIT.md)
+- [Screenshot capture workflow](docs/SCREENSHOTS.md)
 
-## Limitations
+## Security note
 
-Local-only, unauthenticated application. Do not expose it publicly. Sampled observations are not unique object counts; pixel speed is not physical speed. Tracking sessions share serialized inference. PDF export uses browser print; recording depends on browser codec support. Historical confidence/session metadata is available only for newer events. Settings, zones and alerts are browser-local. No deployment or fabricated benchmark/screenshot evidence.
+VisionTrack AI is designed to run locally and has no authentication, so keep it on your own machine and do not expose the ports publicly. Settings, zones and alerts are stored in the browser.
 
 ## Internship
 
-CodeAlpha · Artificial Intelligence · Object Detection and Tracking.
+CodeAlpha · Artificial Intelligence Internship · Task 04: Object Detection and Tracking.
