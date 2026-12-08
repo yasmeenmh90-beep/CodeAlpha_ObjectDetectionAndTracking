@@ -136,3 +136,8 @@ def test_merge_trained_label_wins_when_more_confident():
 def test_ignored_trained_labels(monkeypatch):
     monkeypatch.setattr(detection.settings, "my_objects_ignore", " Book, perfume ,")
     assert detection.ignored_labels() == {"book", "perfume"}
+
+
+def test_label_aliases(monkeypatch):
+    monkeypatch.setattr(detection.settings, "label_aliases", "Cell Phone=iPhone, bad, remote = TV remote,=x")
+    assert detection.label_aliases() == {"cell phone": "iPhone", "remote": "TV remote"}

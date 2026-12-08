@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     # Trained classes to ignore because the standard COCO model already covers them better.
     # "book" is skipped: the trained model also calls phones and dark pillows "book".
     my_objects_ignore: str = "book"
+    # Rename labels everywhere, e.g. "cell phone=iPhone" (comma separated "from=to" pairs).
+    label_aliases: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

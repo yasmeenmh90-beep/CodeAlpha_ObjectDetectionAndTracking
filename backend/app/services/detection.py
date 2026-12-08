@@ -145,11 +145,19 @@ def warmup_safe():
         _log.exception("Model warm-up failed; the model will load on first inference instead")
 
 
+def label_aliases():
+    """LABEL_ALIASES="cell phone=iPhone, remote=TV remote" -> {"cell phone": "iPhone", ...}."""
+    pairs = (item.split("=", 1) for item in settings.label_aliases.split(",") if "=" in item)
+    return {old.strip().lower(): new.strip() for old, new in pairs if old.strip() and new.strip()}
+
+
 def _objects(result):
+    aliases = label_aliases()
     objects = []
     for box in result.boxes:
         cls = int(box.cls.item())
-        objects.append({"label": str(result.names[cls]).lower(),  # e.g. Open Images "Person" -> "person" so rules/icons match
+        label = str(result.names[cls]).lower()  # e.g. Open Images "Person" -> "person" so rules/icons match
+        objects.append({"label": aliases.get(label, label),
                         "confidence": round(float(box.conf.item()), 4),
                         "bbox": [round(float(v), 2) for v in box.xyxy[0].tolist()]})
     return objects
