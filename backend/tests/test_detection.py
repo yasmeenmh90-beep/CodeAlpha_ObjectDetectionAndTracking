@@ -131,3 +131,8 @@ def test_merge_trained_label_wins_when_more_confident():
     standard = [{"label": "cell phone", "confidence": 0.4, "bbox": [50, 50, 120, 200]}]
     mine = [{"label": "airpods", "confidence": 0.9, "bbox": [52, 48, 121, 198]}]
     assert [o["label"] for o in detection.merge_objects(standard, mine)] == ["airpods"]
+
+
+def test_ignored_trained_labels(monkeypatch):
+    monkeypatch.setattr(detection.settings, "my_objects_ignore", " Book, perfume ,")
+    assert detection.ignored_labels() == {"book", "perfume"}

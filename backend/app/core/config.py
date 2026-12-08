@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     custom_vocab_model: str = "yoloe-11s-seg.pt"    # text prompts: detects the names you type
     # Your own trained model (see backend/training/README.md). Runs alongside the standard model.
     my_objects_model: str = "models/my_objects.pt"
+    # Trained classes to ignore because the standard COCO model already covers them better.
+    # "book" is skipped: the trained model also calls phones and dark pillows "book".
+    my_objects_ignore: str = "book"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

@@ -170,6 +170,11 @@ LOOKALIKES = {"toothbrush", "book", "bottle", "vase", "potted plant", "clock", "
               "wine glass", "scissors", "knife", "spoon", "fork"}
 
 
+def ignored_labels():
+    """Trained labels dropped in "mine" mode (MY_OBJECTS_IGNORE, comma separated)."""
+    return {name.strip().lower() for name in settings.my_objects_ignore.split(",") if name.strip()}
+
+
 def merge_objects(standard, mine, iou=MERGE_IOU):
     """Standard (COCO) boxes plus trained boxes for the same frame.
 
@@ -217,7 +222,7 @@ def detect(data, confidence, clean=False, encode=True, profile="standard", class
         if profile == "mine":
             base = _ensure_model().predict(image, conf=confidence, device=_device,
                                            imgsz=640, max_det=300, verbose=False)[0]
-            objects = merge_objects(_objects(base), objects)
+            objects = merge_objects(_objects(base), [o for o in objects if o["label"] not in ignored_labels()])
         elapsed = (time.perf_counter() - start) * 1000
         annotated = ""
         if encode:

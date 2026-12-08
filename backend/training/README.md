@@ -43,6 +43,8 @@ A harder check on 12 frames from a **different camera** (a MacBook webcam record
 - missed: sunglasses and the pen (in all frames where they appear);
 - false positives: the dark purple pillow is often reported as "book" (scores up to 0.76).
 
+A later live test on the laptop webcam (different room) found perfume (95%), water bottle (89–91%), flower (83–84%), sunglasses (58–64%), Apple Watch (78%, missed in some frames) and AirPods (85%). It missed the pen, once boxed a branch of blossoms as "water bottle" (63%), and called the back of an iPhone "book" (77–81%) while the standard model did not box the phone. Because of these false books, the app ignores the trained `book` class by default (`MY_OBJECTS_IGNORE=book` in `backend/.env`); the standard model still detects books.
+
 **Conclusion:** the model recognises these specific items in conditions similar to the training video. To make it reliable on the laptop webcam, add frames recorded with that webcam and retrain.
 
 ## Retrain with more data
