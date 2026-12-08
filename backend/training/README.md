@@ -1,6 +1,6 @@
 # My objects model
 
-`backend/models/my_objects.pt` is a YOLO11n model fine-tuned on eight personal objects. Detection Studio uses it in **Model → Standard + My objects**: the standard COCO model and this model run on the same frame, and where both box the same object (IoU ≥ 0.5) the trained label is kept.
+`backend/models/my_objects.pt` is a YOLO11n model fine-tuned on eight personal objects. Detection Studio uses it in **Model → Standard + My objects**: the standard COCO model and this model run on the same frame, and where both box the same object (IoU ≥ 0.5) the trained label replaces COCO look-alikes such as "toothbrush" or "bottle". Other COCO classes (cell phone, laptop, person…) keep their box when they are at least as confident as the trained guess, because the trained model has never seen them and may call them one of its eight classes.
 
 | id | class |
 |---|---|

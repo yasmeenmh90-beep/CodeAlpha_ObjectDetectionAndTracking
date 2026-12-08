@@ -163,13 +163,29 @@ def _iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
-def merge_objects(standard, mine, iou=MERGE_IOU):
-    """Standard (COCO) boxes plus trained boxes; the trained label wins where both see the same object.
+# COCO labels that are known look-alikes of the trained classes (e.g. the pen is often "toothbrush").
+# Only these always give way to the trained label; any other COCO class (cell phone, laptop, person...)
+# keeps its box when it is at least as confident as the trained guess.
+LOOKALIKES = {"toothbrush", "book", "bottle", "vase", "potted plant", "clock", "remote", "cup",
+              "wine glass", "scissors", "knife", "spoon", "fork"}
 
-    Example: COCO calls the pen "toothbrush" and the trained model calls it "pen" -> keep only "pen".
+
+def merge_objects(standard, mine, iou=MERGE_IOU):
+    """Standard (COCO) boxes plus trained boxes for the same frame.
+
+    Where boxes overlap (IoU >= iou):
+    - a COCO look-alike ("toothbrush" on the pen) is replaced by the trained label ("pen");
+    - any other COCO class wins if it is at least as confident, so a phone the trained model
+      mistakes for "book" stays "cell phone".
     """
-    kept = [o for o in standard if all(_iou(o["bbox"], m["bbox"]) < iou for m in mine)]
-    return kept + [dict(m, source="mine") for m in mine]
+    kept_mine = []
+    for m in mine:
+        rival = any(_iou(s["bbox"], m["bbox"]) >= iou and s["label"] not in LOOKALIKES
+                    and s["confidence"] >= m["confidence"] for s in standard)
+        if not rival:
+            kept_mine.append(m)
+    kept = [o for o in standard if all(_iou(o["bbox"], m["bbox"]) < iou for m in kept_mine)]
+    return kept + [dict(m, source="mine") for m in kept_mine]
 
 
 def _draw(image, objects):

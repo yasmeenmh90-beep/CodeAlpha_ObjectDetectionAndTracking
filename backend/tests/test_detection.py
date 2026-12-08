@@ -119,3 +119,15 @@ def test_api_passes_mine_profile(monkeypatch):
     monkeypatch.setattr("app.services.analytics.record_safe", lambda *a, **k: None)
     r = client.post("/api/detect/image", files={"file": ("a.jpg", b"x")}, data={"model": "mine"})
     assert r.status_code == 200 and seen == {"profile": "mine", "classes": ()}
+
+
+def test_merge_keeps_confident_coco_class_over_trained_guess():
+    standard = [{"label": "cell phone", "confidence": 0.82, "bbox": [50, 50, 120, 200]}]
+    mine = [{"label": "book", "confidence": 0.55, "bbox": [52, 48, 121, 198]}]
+    assert [o["label"] for o in detection.merge_objects(standard, mine)] == ["cell phone"]
+
+
+def test_merge_trained_label_wins_when_more_confident():
+    standard = [{"label": "cell phone", "confidence": 0.4, "bbox": [50, 50, 120, 200]}]
+    mine = [{"label": "airpods", "confidence": 0.9, "bbox": [52, 48, 121, 198]}]
+    assert [o["label"] for o in detection.merge_objects(standard, mine)] == ["airpods"]
